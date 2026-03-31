@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{{ title or "Maison de Parfums" }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='normalize.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}">Maison <em>de Parfums</em></a>
+  <nav class="nav-group">
+
+    {% if usuario %}
+      {# ── Usuario logueado ── #}
+      {% if usuario.rol != 'admin' %}
+        <a class="cartlink" href="{{ url_for('carrito') }}">
+          ✦ Carrito{% if carrito %} ({{ carrito.values()|list|sum }}){% endif %}
+        </a>
+      {% endif %}
+
+      {% if usuario.rol == 'admin' %}
+        <a class="btn" href="{{ url_for('admin') }}">Panel Admin</a>
+      {% endif %}
+
+      <span class="nav-user">{{ usuario.nombre }}</span>
+      <span class="badge-{{ usuario.rol }}">{{ usuario.rol }}</span>
+      <a class="btn" href="{{ url_for('logout') }}">Salir</a>
+
+    {% else %}
+      {# ── Visitante ── #}
+      <a class="cartlink" href="{{ url_for('login') }}">✦ Carrito</a>
+      <a class="btn" href="{{ url_for('login') }}">Iniciar sesión</a>
+      <a class="btn primary" href="{{ url_for('registro') }}">Registrarse</a>
+    {% endif %}
+
+  </nav>
+</header>
+
+<main class="container">
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="alerts">
+        {% for m in messages %}<div class="alert">{{ m }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <span class="footer-brand">Maison de Parfums</span>
+  <span class="footer-copy">Fragancias de diseñador · Envío a todo México</span>
+</footer>
+</body>
+</html>
