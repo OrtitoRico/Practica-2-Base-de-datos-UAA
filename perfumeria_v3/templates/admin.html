@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="admin-header">
+  <div>
+    <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:300;color:var(--dorado);margin:0;">Panel de Administración</h2>
+    <p style="font-size:.7rem;letter-spacing:.15em;color:var(--gris-texto);text-transform:uppercase;margin-top:3px;">Maison de Parfums · {{ usuario.nombre }}</p>
+  </div>
+  <a href="{{ url_for('admin_nuevo_producto') }}" class="btn primary">+ Nuevo perfume</a>
+</div>
+
+<!-- Stats rápidas -->
+<div class="stats-row">
+  <div class="stat-card">
+    <span class="stat-num">{{ productos|length }}</span>
+    <span class="stat-label">Perfumes</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">{{ pedidos|length }}</span>
+    <span class="stat-label">Pedidos</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">{{ usuarios|length }}</span>
+    <span class="stat-label">Usuarios</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">${{ "%.0f"|format(pedidos|sum(attribute='total')) }}</span>
+    <span class="stat-label">Ventas totales</span>
+  </div>
+</div>
+
+<!-- ── TABLA DE PRODUCTOS ── -->
+<div class="admin-section">
+  <h3 class="admin-section-title">Catálogo de Perfumes</h3>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th><th>Perfume</th><th>Marca</th><th>Intensidad</th>
+        <th>ml</th><th>Familia</th><th>Precio</th><th>Stock</th><th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <td style="color:var(--gris-texto);">{{ p["id"] }}</td>
+        <td style="font-family:var(--font-display);font-size:1rem;">{{ p["nombre"] }}</td>
+        <td style="color:var(--dorado);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase">{{ p["marca"] }}</td>
+        <td><span class="badge-intensity">{{ p["intensidad"] }}</span></td>
+        <td style="color:var(--gris-texto);">{{ p["ml"] }}ml</td>
+        <td style="color:var(--gris-texto);font-size:.75rem;">{{ p["familia"] }}</td>
+        <td>${{ "%.2f"|format(p["precio"]) }}</td>
+        <td><span style="color:{% if p['stock'] <= 3 %}#e07070{% else %}var(--blanco-hueso){% endif %}">{{ p["stock"] }}</span></td>
+        <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
+          <a href="{{ url_for('admin_editar_producto', pid=p['id']) }}" class="btn sm" style="border-color:var(--dorado);color:var(--dorado);">Editar</a>
+          <form method="post" action="{{ url_for('admin_eliminar_producto', pid=p['id']) }}"
+                onsubmit="return confirm('¿Eliminar {{ p['nombre'] }}?')">
+            <button class="btn danger sm" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── PEDIDOS ── -->
+<div class="admin-section">
+  <h3 class="admin-section-title">Pedidos Recientes</h3>
+  {% if pedidos %}
+  <table class="table">
+    <thead>
+      <tr><th>#</th><th>Cliente</th><th>Email</th><th>Total</th><th>Fecha</th></tr>
+    </thead>
+    <tbody>
+      {% for ped in pedidos %}
+      <tr>
+        <td style="color:var(--dorado)">#{{ "%04d"|format(ped["id"]) }}</td>
+        <td>{{ ped["cliente_nombre"] }}</td>
+        <td style="color:var(--gris-texto)">{{ ped["cliente_email"] or "—" }}</td>
+        <td style="color:var(--dorado-claro);font-family:var(--font-display)">${{ "%.2f"|format(ped["total"]) }}</td>
+        <td style="color:var(--gris-texto);font-size:.7rem">{{ ped["creado_en"] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--gris-texto);font-size:.78rem">Aún no hay pedidos.</p>
+  {% endif %}
+</div>
+
+<!-- ── USUARIOS ── -->
+<div class="admin-section">
+  <h3 class="admin-section-title">Usuarios Registrados</h3>
+  <table class="table">
+    <thead>
+      <tr><th>#</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Registro</th></tr>
+    </thead>
+    <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <td style="color:var(--gris-texto)">{{ u["id"] }}</td>
+        <td>{{ u["nombre"] }}</td>
+        <td style="color:var(--gris-texto)">{{ u["email"] }}</td>
+        <td><span class="badge-{{ u['rol'] }}">{{ u["rol"] }}</span></td>
+        <td style="color:var(--gris-texto);font-size:.7rem">{{ u["creado_en"] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

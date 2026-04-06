@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- HERO -->
+<div style="margin:-2.5rem -1.5rem 2.5rem;padding:5rem 2.5rem 4rem;position:relative;background:linear-gradient(160deg,var(--azul-marino) 0%,var(--negro) 55%);border-bottom:1px solid var(--borde);text-align:center;overflow:hidden;">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(201,168,76,.06),transparent 65%);pointer-events:none;"></div>
+  <p style="font-size:.7rem;letter-spacing:.35em;text-transform:uppercase;color:var(--dorado);margin-bottom:1rem;font-weight:500;">Colección Exclusiva 2025</p>
+  <h1 style="font-family:var(--font-display);font-size:clamp(2.4rem,6vw,4.2rem);font-weight:300;line-height:1.1;color:var(--blanco-hueso);margin:0 0 .8rem;letter-spacing:.04em;">El arte de la <em style="color:var(--dorado);font-style:italic;">fragancia</em></h1>
+  <p style="font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gris-texto);">Perfumes de diseñador · Auténticos · Entrega garantizada</p>
+  <div style="position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--dorado),transparent);"></div>
+</div>
+
+<!-- Acción contextual según rol -->
+{% if usuario and usuario.rol == 'admin' %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem;">
+  <a href="{{ url_for('admin_nuevo_producto') }}" class="btn primary">+ Agregar perfume</a>
+</div>
+{% elif not usuario %}
+<div class="auth-notice">
+  <span>Inicia sesión para agregar al carrito y realizar pedidos.</span>
+  <a href="{{ url_for('login') }}" class="btn primary" style="flex-shrink:0;">Iniciar sesión</a>
+</div>
+{% endif %}
+
+<h2 class="section-title">Nuestra <span>Colección</span></h2>
+<p class="section-sub">{{ productos|length }} fragancias disponibles</p>
+
+<div class="grid">
+  {% for p in productos %}
+  <div class="card" style="animation-delay:{{ loop.index0 * 0.07 }}s">
+    <div class="card-img">
+      {% if p["imagen"] %}
+        <img src="{{ url_for('static', filename='img/' + p['imagen']) }}" alt="{{ p['nombre'] }}" class="card-img-photo">
+      {% else %}
+        <span class="card-img-icon">✦</span>
+      {% endif %}
+      <!-- Badges de info -->
+      <div class="card-badges">
+        <span class="badge-intensity">{{ p["intensidad"] }}</span>
+        <span class="badge-ml">{{ p["ml"] }}ml</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <span class="card-marca">{{ p["marca"] or "Diseñador" }}</span>
+      <h3>{{ p["nombre"] }}</h3>
+      <p class="muted">{{ (p["descripcion"] or "")[:80] }}{% if p["descripcion"] and p["descripcion"]|length > 80 %}...{% endif %}</p>
+      <div class="card-tag-row">
+        <span class="tag-familia">{{ p["familia"] }}</span>
+      </div>
+      <div class="card-meta">
+        <span class="precio">${{ "%.2f"|format(p["precio"]) }}<span style="font-size:.65rem;color:var(--gris-texto);font-family:var(--font-body);"> MXN</span></span>
+        <span class="pill">Stock: {{ p["stock"] }}</span>
+      </div>
+      <div class="row">
+        <a class="btn sm" href="{{ url_for('producto', producto_id=p['id']) }}">Ver más</a>
+
+        {% if usuario and usuario.rol == 'admin' %}
+          <a class="btn sm" href="{{ url_for('admin_editar_producto', pid=p['id']) }}" style="border-color:var(--dorado);color:var(--dorado);">Editar</a>
+        {% elif usuario %}
+          <form method="post" action="{{ url_for('carrito_agregar') }}" style="display:flex;gap:5px;align-items:center;">
+            <input type="hidden" name="producto_id" value="{{ p['id'] }}">
+            <input class="qty" type="number" name="cantidad" min="1" max="{{ p['stock'] }}" value="1">
+            <button class="btn primary sm" type="submit">+ Carrito</button>
+          </form>
+        {% else %}
+          <a class="btn sm" href="{{ url_for('login') }}" style="opacity:.6;">Inicia sesión</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p style="color:var(--gris-texto);grid-column:1/-1;">No hay productos disponibles.</p>
+  {% endfor %}
+</div>
+{% endblock %}

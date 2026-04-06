@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="btn" href="{{ url_for('index') }}" style="margin-bottom:1.8rem;display:inline-block;">← Volver</a>
+<div class="prod-detail">
+  <div class="prod-img-wrap">
+    {% if p["imagen"] %}
+      <img src="{{ url_for('static', filename='img/' + p['imagen']) }}" alt="{{ p['nombre'] }}" class="prod-img-photo">
+    {% else %}
+      <div style="aspect-ratio:1;background:linear-gradient(145deg,var(--azul-marino),var(--negro-hover));border:1px solid var(--borde);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:5rem;color:var(--dorado);opacity:.2;font-family:var(--font-display);">✦</div>
+    {% endif %}
+  </div>
+
+  <div class="prod-info">
+    <span class="prod-marca">{{ p["marca"] or "Diseñador" }}</span>
+    <h1 class="prod-nombre">{{ p["nombre"] }}</h1>
+
+    <!-- Atributos del perfume -->
+    <div class="prod-attrs">
+      <div class="attr-item">
+        <span class="attr-label">Intensidad</span>
+        <span class="attr-value badge-intensity-lg">{{ p["intensidad"] }}</span>
+      </div>
+      <div class="attr-item">
+        <span class="attr-label">Tamaño</span>
+        <span class="attr-value">{{ p["ml"] }} ml</span>
+      </div>
+      <div class="attr-item">
+        <span class="attr-label">Familia</span>
+        <span class="attr-value">{{ p["familia"] }}</span>
+      </div>
+      <div class="attr-item">
+        <span class="attr-label">Stock</span>
+        <span class="attr-value">{{ p["stock"] }} unidades</span>
+      </div>
+    </div>
+
+    <div style="height:1px;background:linear-gradient(to right,var(--dorado),transparent);opacity:.3;margin:.3rem 0;"></div>
+
+    <p class="prod-desc">{{ p["descripcion"] or "" }}</p>
+
+    <p class="prod-precio">${{ "%.2f"|format(p["precio"]) }} <span style="font-size:.7rem;color:var(--gris-texto);font-family:var(--font-body);">MXN</span></p>
+
+    {% if usuario and usuario.rol == 'admin' %}
+      <a href="{{ url_for('admin_editar_producto', pid=p['id']) }}" class="btn" style="border-color:var(--dorado);color:var(--dorado);display:inline-block;margin-top:.5rem;">Editar este perfume</a>
+    {% elif usuario and p["stock"] > 0 %}
+      <form method="post" action="{{ url_for('carrito_agregar') }}" style="display:flex;gap:.8rem;align-items:center;margin-top:.5rem;">
+        <input type="hidden" name="producto_id" value="{{ p['id'] }}">
+        <input class="qty" type="number" name="cantidad" min="1" max="{{ p['stock'] }}" value="1" style="width:70px">
+        <button class="btn primary" type="submit">Agregar al carrito</button>
+      </form>
+    {% elif usuario and p["stock"] == 0 %}
+      <p style="color:#d07070;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;margin-top:.5rem;">Sin stock disponible</p>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="btn primary" style="margin-top:.5rem;display:inline-block;">Inicia sesión para comprar</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
