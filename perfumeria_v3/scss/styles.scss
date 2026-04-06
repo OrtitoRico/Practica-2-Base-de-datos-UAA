@@ -1,10 +1,337 @@
-// Estilos de perfumería
+// ============================================================
+//   styles.scss — Maison de Parfums v3
+//   Paleta: blanco crema, verde bosque, cobre
+// ============================================================
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Raleway:wght@300;400;500;600&display=swap');
+
+// ── Variables v3
+$crema:        #f7f3ec;
+$crema-oscura: #ede8df;
+$blanco:       #ffffff;
+$verde-bosque: #2d4a3e;
+$verde-medio:  #3d6b5a;
+$verde-claro:  #5a8f7a;
+$cobre:        #b5651d;
+$cobre-claro:  #d4822a;
+$gris-texto:   #6b6b6b;
+$gris-suave:   #9a9a9a;
+$borde:        rgba(45,74,62,0.15);
+$borde-hover:  rgba(45,74,62,0.4);
+$font-display: 'Cormorant Garamond', Georgia, serif;
+$font-body:    'Raleway', sans-serif;
+$t:            0.22s ease;
+$r:            6px;
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
 body {
-  margin: 0;
-  padding: 0;
+    font-family: $font-body;
+    background: $crema;
+    color: $verde-bosque;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    line-height: 1.7;
 }
-body {
-  margin: 0;
-  padding: 0;
-  background-color: #f5f5f5;
+
+main, header, footer { position: relative; z-index: 1; }
+
+// ── Topbar
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 2.5rem;
+    height: 70px;
+    background: $verde-bosque;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 200;
+}
+.brand {
+    font-family: $font-display;
+    font-size: 1.5rem;
+    font-weight: 400;
+    letter-spacing: .15em;
+    text-decoration: none;
+    color: $crema;
+    text-transform: uppercase;
+
+    em {
+        font-style: italic;
+        color: $cobre-claro;
+        font-weight: 300;
+    }
+}
+.nav-group { display: flex; align-items: center; gap: .9rem; }
+.nav-user { font-size: 0.7rem; color: $crema; font-weight: 500; letter-spacing: .08em; }
+.cartlink {
+    text-decoration: none;
+    color: rgba(247,243,236,0.7);
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    transition: color $t;
+    &:hover { color: $cobre-claro; }
+}
+
+// ── Container
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    flex: 1;
+}
+
+// ── Títulos
+.section-title {
+    font-family: $font-display;
+    font-size: 1.9rem;
+    font-weight: 300;
+    color: $verde-bosque;
+    letter-spacing: .06em;
+    margin-bottom: .3rem;
+    span { color: $cobre; font-style: italic; }
+}
+.section-sub {
+    font-size: 0.7rem;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: $gris-texto;
+    margin-bottom: 2rem;
+}
+
+// ── Auth notice
+.auth-notice {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: rgba(45,74,62,0.06);
+    border: 1px solid $borde;
+    border-left: 3px solid $verde-bosque;
+    padding: 10px 16px;
+    border-radius: $r;
+    font-size: 0.82rem;
+    color: $gris-texto;
+    margin-bottom: 1.5rem;
+}
+
+// ── Grid — v3: cards más chicas
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 1.2rem;
+}
+
+// ── Card
+.card {
+    background: $blanco;
+    border: 1px solid $borde;
+    border-radius: $r;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform $t, border-color $t, box-shadow $t;
+    animation: fadeUp .6s ease both;
+
+    &:hover {
+        transform: translateY(-4px);
+        border-color: $borde-hover;
+        box-shadow: 0 8px 28px rgba(45,74,62,0.12);
+    }
+}
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+// v3: imagen reducida de 190px a 130px
+.card-img {
+    height: 130px;
+    position: relative;
+    overflow: hidden;
+    background: $crema-oscura;
+    border-bottom: 1px solid $borde;
+}
+.card-img-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .45s ease, filter .3s ease;
+    .card:hover & { transform: scale(1.06); }
+}
+.card-img-icon {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: $font-display;
+    font-size: 3rem;
+    color: $verde-medio;
+    opacity: .2;
+}
+
+// Badges
+.card-badges { position: absolute; bottom: 6px; left: 6px; display: flex; gap: 4px; }
+.badge-intensity {
+    font-size: .58rem; letter-spacing: .14em; text-transform: uppercase;
+    background: rgba(247,243,236,0.92); color: $verde-bosque;
+    border: 1px solid $borde; padding: 2px 7px; border-radius: 2px;
+}
+.badge-intensity-lg {
+    font-size: .7rem; letter-spacing: .14em; text-transform: uppercase;
+    background: rgba(247,243,236,0.92); color: $verde-bosque;
+    border: 1px solid $borde; padding: 3px 10px; border-radius: 2px;
+}
+.badge-ml {
+    font-size: .58rem; letter-spacing: .1em;
+    background: rgba(247,243,236,0.92); color: $gris-suave;
+    border: 1px solid $borde; padding: 2px 7px; border-radius: 2px;
+}
+
+.card-body { padding: 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.card-marca { font-size: .6rem; letter-spacing: .25em; text-transform: uppercase; color: $verde-medio; font-weight: 600; }
+.card h3 {
+    font-family: $font-display; font-size: 1rem;
+    font-weight: 400; color: $verde-bosque; margin: 2px 0 4px; line-height: 1.3;
+}
+.muted { color: $gris-texto; font-size: 0.7rem; line-height: 1.6; flex: 1; }
+.card-tag-row { margin: 4px 0 2px; }
+.tag-familia {
+    font-size: .58rem; letter-spacing: .12em; text-transform: uppercase;
+    color: $gris-suave; border: 1px solid $borde; padding: 2px 8px; border-radius: 2px;
+}
+.card-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid $borde;
+}
+.precio { font-family: $font-display; font-size: 1.2rem; font-weight: 600; color: $cobre; }
+.pill {
+    background: rgba(45,74,62,0.08); border: 1px solid $borde;
+    color: $gris-texto; font-size: .6rem; letter-spacing: .08em; padding: 2px 9px; border-radius: 2px;
+}
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+
+// ── Botones
+.btn {
+    display: inline-block; padding: 9px 18px; border-radius: $r;
+    font-family: $font-body; font-size: 0.7rem; font-weight: 600;
+    letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
+    text-decoration: none; border: 1px solid $verde-bosque;
+    background: transparent; color: $verde-bosque; transition: all $t;
+
+    &:hover { background: $verde-bosque; color: $crema; }
+    &.primary { background: $verde-bosque; color: $crema; border-color: $verde-bosque; font-weight: 700;
+        &:hover { background: $verde-medio; border-color: $verde-medio; } }
+    &.danger { border-color: rgba(180,50,50,.4); color: #c05050;
+        &:hover { background: rgba(180,50,50,.08); } }
+    &.sm { padding: 6px 13px; font-size: .62rem; }
+}
+
+// ── Inputs
+.qty {
+    width: 58px; padding: 7px 6px; background: $crema;
+    border: 1px solid $borde; border-radius: $r;
+    color: $verde-bosque; font-size: 0.95rem; text-align: center; font-family: $font-body;
+    &:focus { outline: none; border-color: $verde-medio; }
+}
+.input {
+    padding: 10px 13px; background: $blanco; border: 1px solid $borde;
+    border-radius: $r; color: $verde-bosque; font-family: $font-body;
+    font-size: 0.95rem; width: 100%; transition: border-color $t;
+    &:focus { outline: none; border-color: $verde-medio; box-shadow: 0 0 0 3px rgba(45,74,62,0.08); }
+    &::placeholder { color: rgba(107,107,107,0.5); }
+}
+textarea.input { resize: vertical; min-height: 80px; }
+.lbl { font-size: 0.7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: $gris-texto; display: block; margin-bottom: 4px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+// ── Alertas
+.alerts { margin-bottom: 1rem; }
+.alert {
+    background: rgba(45,74,62,0.06); border: 1px solid rgba(45,74,62,0.2);
+    border-left: 3px solid $verde-bosque; color: $verde-bosque;
+    padding: 10px 14px; border-radius: $r; font-size: 0.82rem; margin-bottom: 6px;
+}
+
+// ── Tabla
+.table {
+    width: 100%; border-collapse: collapse;
+    th { background: $verde-bosque; color: $crema; font-size: 0.7rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; padding: 12px 14px; text-align: left; border-bottom: 1px solid $borde; }
+    td { padding: 12px 14px; border-bottom: 1px solid $borde; font-size: 0.95rem; color: $verde-bosque; vertical-align: middle; background: $blanco; }
+    tr:hover td { background: $crema; }
+}
+
+// ── Checkout
+.checkout-wrap { margin-top: 2rem; display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+.checkout-form-box { background: $blanco; border: 1px solid $borde; border-radius: $r; padding: 1.6rem; min-width: 300px; }
+
+// ── Detalle producto
+.prod-detail { display: grid; grid-template-columns: 1fr 1.1fr; gap: 3rem; align-items: start; max-width: 900px; }
+.prod-img-wrap { border-radius: $r; overflow: hidden; border: 1px solid $borde; }
+.prod-img-photo { width: 100%; display: block; object-fit: cover; }
+.prod-info { display: flex; flex-direction: column; gap: .8rem; }
+.prod-marca { font-size: 0.7rem; letter-spacing: .3em; text-transform: uppercase; color: $verde-medio; font-weight: 600; }
+.prod-nombre { font-family: $font-display; font-size: 2.2rem; font-weight: 300; color: $verde-bosque; line-height: 1.2; margin: 0; }
+.prod-precio { font-family: $font-display; font-size: 2rem; color: $cobre; }
+.prod-desc { color: $gris-texto; font-size: 0.95rem; line-height: 1.8; }
+.prod-attrs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: .4rem 0; }
+.attr-item { background: $crema; border: 1px solid $borde; border-radius: $r; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; }
+.attr-label { font-size: .6rem; letter-spacing: .18em; text-transform: uppercase; color: $gris-texto; }
+.attr-value { font-size: 0.82rem; color: $verde-bosque; font-weight: 500; }
+
+// ── Badges roles
+.badge-admin { background: rgba(45,74,62,0.1); border: 1px solid rgba(45,74,62,0.3); color: $verde-bosque; font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; font-weight: 600; }
+.badge-usuario { background: rgba(181,101,29,0.1); border: 1px solid rgba(181,101,29,0.3); color: $cobre; font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; }
+
+// ── Auth
+.auth-wrap { min-height: 75vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.auth-card { background: $blanco; border: 1px solid $borde; border-radius: $r; padding: 2.5rem 2.2rem; width: 100%; max-width: 420px; }
+.auth-logo { font-family: $font-display; font-size: 1.8rem; color: $verde-bosque; text-align: center; letter-spacing: .1em; margin-bottom: .3rem; }
+.auth-sub { text-align: center; font-size: 0.7rem; letter-spacing: .18em; text-transform: uppercase; color: $gris-texto; margin-bottom: 2rem; }
+.auth-link { text-align: center; margin-top: 1.2rem; font-size: .72rem; color: $gris-texto; a { color: $verde-medio; text-decoration: none; } }
+.auth-demo { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid $borde; text-align: center; }
+.auth-demo-title { font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; color: $gris-texto; margin-bottom: .4rem; }
+.auth-demo p { font-size: .72rem; color: $gris-texto; line-height: 1.8; }
+.rol-tabs { display: flex; border: 1px solid $borde; border-radius: $r; overflow: hidden; margin-bottom: 1.4rem; }
+.rol-tab { flex: 1; padding: 9px; background: $crema; color: $gris-texto; font-size: 0.7rem; letter-spacing: .14em; text-transform: uppercase; text-align: center; cursor: pointer; border: none; transition: background $t, color $t; font-family: $font-body;
+    &.active { background: $verde-bosque; color: $crema; font-weight: 600; } }
+
+// ── Admin
+.admin-header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 0 1rem; border-bottom: 1px solid $borde; margin-bottom: 2rem; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 2.5rem; }
+.stat-card { background: $blanco; border: 1px solid $borde; border-radius: $r; padding: 1.2rem 1.4rem; display: flex; flex-direction: column; gap: 4px; }
+.stat-num { font-family: $font-display; font-size: 2rem; font-weight: 400; color: $cobre; line-height: 1; }
+.stat-label { font-size: 0.7rem; letter-spacing: .16em; text-transform: uppercase; color: $gris-texto; }
+.admin-section { margin-bottom: 2.5rem; }
+.admin-section-title { font-family: $font-display; font-size: 1.1rem; font-weight: 400; color: $verde-bosque; letter-spacing: .08em; border-bottom: 1px solid $borde; padding-bottom: .5rem; margin-bottom: 1rem; }
+
+// ── Footer
+.footer {
+    border-top: 1px solid $borde; padding: 1.5rem 2.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+    background: $verde-bosque; position: relative; z-index: 1;
+}
+.footer-brand { font-family: $font-display; font-size: 1rem; color: $crema; letter-spacing: .14em; }
+.footer-copy { font-size: 0.7rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(247,243,236,0.5); }
+
+// ── Responsive
+@media (max-width: 720px) {
+    .topbar { padding: 0 1rem; }
+    .container { padding: 1.5rem 1rem 3rem; }
+    .prod-detail { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .form-row-2, .form-row-3 { grid-template-columns: 1fr; }
+    .footer { flex-direction: column; gap: 8px; text-align: center; }
+    .nav-group { gap: .5rem; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
