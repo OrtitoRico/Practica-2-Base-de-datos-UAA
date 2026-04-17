@@ -1,11 +1,29 @@
 {% extends "base.html" %}
 {% block content %}
+
+<!-- Confirmación de pedido exitoso
+     pedido_id viene de db.crear_pedido() en app.py -->
 <div style="text-align:center;padding:5rem 2rem;">
-  <div style="font-family:var(--font-display);font-size:3.5rem;color:var(--dorado);margin-bottom:1rem;">✦</div>
-  <h1 style="font-family:var(--font-display);font-size:2.2rem;font-weight:300;color:var(--blanco-hueso);margin-bottom:.5rem;">Pedido Confirmado</h1>
-  <p style="color:var(--gris-texto);font-size:.85rem;margin-bottom:2rem;">Gracias por tu compra. Tu fragancia está siendo preparada con el mayor cuidado.</p>
-  <p style="color:var(--gris-texto);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:.4rem;">Número de pedido</p>
-  <p style="font-family:var(--font-display);font-size:3rem;color:var(--dorado);letter-spacing:.1em;">#{{ "%04d"|format(pedido_id) }}</p>
-  <a class="btn primary" href="{{ url_for('index') }}" style="margin-top:2rem;display:inline-block;">Seguir comprando</a>
+  <div style="font-family:var(--font-display);font-size:3.5rem;color:var(--cobre);margin-bottom:1rem;">✦</div>
+  <h1 style="font-family:var(--font-display);font-size:2.2rem;font-weight:300;color:#1a1a1a;margin-bottom:.5rem;">
+    Pedido Confirmado
+  </h1>
+  <p style="color:var(--gris-texto);font-size:.85rem;margin-bottom:2rem;">
+    Gracias por tu compra. Tu fragancia está siendo preparada con el mayor cuidado.
+  </p>
+  <p style="color:var(--gris-texto);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:.4rem;">
+    Número de pedido
+  </p>
+  <!-- pedido_id formateado con 4 dígitos — color --cobre -->
+  <p style="font-family:var(--font-display);font-size:3rem;color:var(--cobre);letter-spacing:.1em;">
+    #{{ "%04d"|format(pedido_id) }}
+  </p>
+
+  <div style="display:flex;gap:1rem;justify-content:center;margin-top:2rem;flex-wrap:wrap;">
+    <!-- Ver el estado de entrega del pedido recién creado -->
+    <a class="btn primary" href="{{ url_for('mis_pedidos') }}">Ver mis pedidos</a>
+    <a class="btn" href="{{ url_for('index') }}">Seguir comprando</a>
+  </div>
 </div>
+
 {% endblock %}

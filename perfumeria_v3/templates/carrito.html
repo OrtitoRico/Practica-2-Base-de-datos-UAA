@@ -1,28 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
-<h2 class="section-title" style="margin-top:1rem">Tu <span>Carrito</span></h2>
+
+<h2 class="section-title" style="margin-top:1rem;">Tu <span>Carrito</span></h2>
 
 {% if not items %}
 <div style="text-align:center;padding:4rem 2rem;">
-  <p style="font-family:var(--font-display);font-size:3.5rem;color:var(--dorado);opacity:.2;margin-bottom:1rem;">✦</p>
+  <p style="font-family:var(--font-display);font-size:3.5rem;color:var(--cobre);opacity:.2;margin-bottom:1rem;">✦</p>
   <p style="color:var(--gris-texto);font-size:.85rem;letter-spacing:.08em;">Tu carrito está vacío.</p>
   <a href="{{ url_for('index') }}" class="btn primary" style="margin-top:1.2rem;display:inline-block;">Ver colección</a>
 </div>
+
 {% else %}
+
+<!-- Tabla de ítems
+     CSS: .table → thead --verde-bosque, td --blanco, tr:hover --crema -->
 <table class="table">
   <thead>
     <tr>
-      <th>Fragancia</th><th>Marca</th><th>Precio unit.</th><th>Cant.</th><th>Subtotal</th><th></th>
+      <th>Fragancia</th><th>Marca</th><th>Precio unit.</th>
+      <th>Cant.</th><th>Subtotal</th><th></th>
     </tr>
   </thead>
   <tbody>
     {% for it in items %}
+    <!-- it.p = Row del producto | it.qty = cantidad | it.subtotal = precio×qty -->
     <tr>
-      <td style="font-family:var(--font-display);font-size:1rem">{{ it.p["nombre"] }}</td>
-      <td style="color:var(--dorado);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase">{{ it.p["marca"] }}</td>
+      <td style="font-family:var(--font-display);font-size:1rem;">{{ it.p["nombre"] }}</td>
+      <td style="color:var(--cobre);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;">{{ it.p["marca"] }}</td>
       <td>${{ "%.2f"|format(it.p["precio"]) }}</td>
       <td>{{ it.qty }}</td>
-      <td style="color:var(--dorado-claro);font-family:var(--font-display);font-size:1.05rem">${{ "%.2f"|format(it.subtotal) }}</td>
+      <td style="font-family:var(--font-display);font-size:1.05rem;color:var(--cobre);">${{ "%.2f"|format(it.subtotal) }}</td>
       <td>
         <form method="post" action="{{ url_for('carrito_quitar') }}">
           <input type="hidden" name="producto_id" value="{{ it.p['id'] }}">
@@ -34,26 +41,52 @@
   </tbody>
 </table>
 
+<!-- CHECKOUT: total + formulario con domicilio
+     CSS: .checkout-wrap / .checkout-form-box -->
 <div class="checkout-wrap">
+
+  <!-- Total calculado en app.py -->
   <div>
-    <p style="color:var(--gris-texto);font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;margin-bottom:.3rem">Total</p>
-    <p style="font-family:var(--font-display);font-size:2rem;font-weight:400;color:var(--dorado-claro)">${{ "%.2f"|format(total) }} <span style="font-size:.9rem;color:var(--gris-texto);font-family:var(--font-body);">MXN</span></p>
+    <p style="color:var(--gris-texto);font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;margin-bottom:.3rem;">Total</p>
+    <p style="font-family:var(--font-display);font-size:2rem;font-weight:400;color:var(--cobre);">
+      ${{ "%.2f"|format(total) }}
+      <span style="font-size:.9rem;color:var(--gris-texto);font-family:var(--font-body);"> MXN</span>
+    </p>
   </div>
 
   <div class="checkout-form-box">
-    <h3 style="font-family:var(--font-display);font-size:1.1rem;font-weight:400;color:var(--dorado);margin:0 0 1.2rem;letter-spacing:.06em;">Finalizar compra</h3>
-    <form method="post" action="{{ url_for('checkout') }}" style="display:flex;flex-direction:column;gap:.75rem;">
+    <h3 style="font-family:var(--font-display);font-size:1.1rem;font-weight:400;
+               color:var(--cobre);margin:0 0 1.2rem;letter-spacing:.06em;">Finalizar compra</h3>
+
+    <form method="post" action="{{ url_for('checkout') }}"
+          style="display:flex;flex-direction:column;gap:.75rem;">
+
+      <!-- Nombre pre-llenado con datos de sesión -->
       <div class="form-group">
         <label class="lbl">Nombre *</label>
         <input class="input" name="nombre" value="{{ usuario.nombre }}" required>
       </div>
+
+      <!-- Correo pre-llenado con datos de sesión -->
       <div class="form-group">
         <label class="lbl">Correo</label>
         <input class="input" name="email" type="email" value="{{ usuario.email }}">
       </div>
+
+      <!-- Domicilio de entrega — campo obligatorio nuevo
+           app.py lo pasa a db.crear_pedido() y se guarda en pedidos.domicilio -->
+      <div class="form-group">
+        <label class="lbl">Dirección de entrega *</label>
+        <textarea class="input" name="domicilio" rows="2" required
+                  placeholder="Calle, número, colonia, ciudad, CP..."></textarea>
+      </div>
+
       <button class="btn primary" type="submit">Confirmar pedido</button>
+
     </form>
   </div>
+
 </div>
 {% endif %}
+
 {% endblock %}

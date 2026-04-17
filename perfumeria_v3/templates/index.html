@@ -1,75 +1,158 @@
 {% extends "base.html" %}
 {% block content %}
 
-<!-- HERO -->
-<div style="margin:-2.5rem -1.5rem 2.5rem;padding:5rem 2.5rem 4rem;position:relative;background:linear-gradient(160deg,var(--azul-marino) 0%,var(--negro) 55%);border-bottom:1px solid var(--borde);text-align:center;overflow:hidden;">
-  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(201,168,76,.06),transparent 65%);pointer-events:none;"></div>
-  <p style="font-size:.7rem;letter-spacing:.35em;text-transform:uppercase;color:var(--dorado);margin-bottom:1rem;font-weight:500;">Colección Exclusiva 2025</p>
-  <h1 style="font-family:var(--font-display);font-size:clamp(2.4rem,6vw,4.2rem);font-weight:300;line-height:1.1;color:var(--blanco-hueso);margin:0 0 .8rem;letter-spacing:.04em;">El arte de la <em style="color:var(--dorado);font-style:italic;">fragancia</em></h1>
-  <p style="font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gris-texto);">Perfumes de diseñador · Auténticos · Entrega garantizada</p>
-  <div style="position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--dorado),transparent);"></div>
+<!-- ═══════════════════════════════════════════════════════════
+     HERO — sección de bienvenida
+     Fondo: gradiente de --verde-bosque a negro
+     El brillo central usa rgba del --cobre para el resplandor
+     ═══════════════════════════════════════════════════════════ -->
+<div style="margin:-2.5rem -1.5rem 2.5rem; padding:5rem 2.5rem 4rem;
+            position:relative; text-align:center; overflow:hidden;
+            background:linear-gradient(160deg, var(--verde-bosque) 0%, #000 55%);
+            border-bottom:1px solid var(--borde);">
+
+  <!-- Resplandor central decorativo -->
+  <div style="position:absolute;inset:0;pointer-events:none;
+              background:radial-gradient(ellipse at 50% 50%, rgba(181,101,29,.08), transparent 65%);"></div>
+
+  <!-- Subtítulo pequeño — color --cobre -->
+  <p style="font-size:.7rem;letter-spacing:.35em;text-transform:uppercase;
+            color:var(--cobre);margin-bottom:1rem;font-weight:500;">
+    Colección Exclusiva 2025
+  </p>
+
+  <!-- Headline principal — fuente --font-display, color crema -->
+  <h1 style="font-family:var(--font-display);font-size:clamp(2.4rem,6vw,4.2rem);
+             font-weight:300;line-height:1.1;color:#f7f3ec;margin:0 0 .8rem;letter-spacing:.04em;">
+    El arte de la <em style="color:var(--cobre);font-style:italic;">fragancia</em>
+  </h1>
+
+  <!-- Tagline en uppercase -->
+  <p style="font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gris-texto);">
+    Perfumes de diseñador · Auténticos · Entrega garantizada
+  </p>
+
+  <!-- Línea decorativa inferior — degradado del --cobre -->
+  <div style="position:absolute;bottom:0;left:0;right:0;height:1px;
+              background:linear-gradient(90deg,transparent,var(--cobre),transparent);"></div>
 </div>
 
-<!-- Acción contextual según rol -->
+
+<!-- Botón "Agregar perfume" solo para admins -->
 {% if usuario and usuario.rol == 'admin' %}
-<div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem;">
-  <a href="{{ url_for('admin_nuevo_producto') }}" class="btn primary">+ Agregar perfume</a>
-</div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem;">
+    <a href="{{ url_for('admin_nuevo_producto') }}" class="btn primary">+ Agregar perfume</a>
+  </div>
 {% elif not usuario %}
-<div class="auth-notice">
-  <span>Inicia sesión para agregar al carrito y realizar pedidos.</span>
-  <a href="{{ url_for('login') }}" class="btn primary" style="flex-shrink:0;">Iniciar sesión</a>
-</div>
+  <!-- Banner para visitantes sin sesión
+       CSS: .auth-notice → borde izquierdo --verde-bosque -->
+  <div class="auth-notice">
+    <span>Inicia sesión para agregar al carrito y realizar pedidos.</span>
+    <a href="{{ url_for('login') }}" class="btn primary" style="flex-shrink:0;">Iniciar sesión</a>
+  </div>
 {% endif %}
 
+
+<!-- Título de sección
+     CSS: .section-title → fuente --font-display, <span> color --cobre italic
+          .section-sub   → texto pequeño uppercase gris -->
 <h2 class="section-title">Nuestra <span>Colección</span></h2>
+<!-- productos|length: cantidad de productos en el catálogo -->
 <p class="section-sub">{{ productos|length }} fragancias disponibles</p>
 
+
+<!-- ═══════════════════════════════════════════════════════════
+     GRID DE PRODUCTOS
+     CSS: .grid → repeat(auto-fill, minmax(190px, 1fr))
+          .card → card blanca con hover que eleva y oscurece borde
+     animation-delay escalonado para que las cards entren una a una
+     ═══════════════════════════════════════════════════════════ -->
 <div class="grid">
   {% for p in productos %}
   <div class="card" style="animation-delay:{{ loop.index0 * 0.07 }}s">
+
+    <!-- Imagen del producto o ícono placeholder
+         CSS: .card-img → altura 130px, overflow hidden
+              .card-img-photo → object-fit cover, escala al hover
+              .card-img-icon  → ícono ✦ centrado si no hay imagen -->
     <div class="card-img">
       {% if p["imagen"] %}
-        <img src="{{ url_for('static', filename='img/' + p['imagen']) }}" alt="{{ p['nombre'] }}" class="card-img-photo">
+        <img src="{{ url_for('static', filename='img/' + p['imagen']) }}"
+             alt="{{ p['nombre'] }}" class="card-img-photo">
       {% else %}
         <span class="card-img-icon">✦</span>
       {% endif %}
-      <!-- Badges de info -->
+
+      <!-- Badges sobre la imagen
+           CSS: .badge-intensity → fondo crema translúcido, texto --verde-bosque
+                .badge-ml        → igual pero texto --gris-suave -->
       <div class="card-badges">
         <span class="badge-intensity">{{ p["intensidad"] }}</span>
         <span class="badge-ml">{{ p["ml"] }}ml</span>
       </div>
     </div>
+
+    <!-- Cuerpo de la card
+         CSS: .card-body → flex column, gap 3px, padding 12px -->
     <div class="card-body">
+      <!-- .card-marca: nombre de la marca en uppercase muy pequeño -->
       <span class="card-marca">{{ p["marca"] or "Diseñador" }}</span>
+
+      <!-- Nombre del perfume — fuente --font-display -->
       <h3>{{ p["nombre"] }}</h3>
-      <p class="muted">{{ (p["descripcion"] or "")[:80] }}{% if p["descripcion"] and p["descripcion"]|length > 80 %}...{% endif %}</p>
+
+      <!-- Descripción truncada a 80 caracteres
+           CSS: .muted → --gris-texto, 0.7rem -->
+      <p class="muted">
+        {{ (p["descripcion"] or "")[:80] }}{% if p["descripcion"] and p["descripcion"]|length > 80 %}...{% endif %}
+      </p>
+
+      <!-- Familia olfativa
+           CSS: .tag-familia → borde --borde, texto --gris-suave -->
       <div class="card-tag-row">
         <span class="tag-familia">{{ p["familia"] }}</span>
       </div>
+
+      <!-- Precio y stock
+           CSS: .card-meta → flex space-between, borde superior
+                .precio    → fuente --font-display, color --cobre
+                .pill      → fondo verde muy suave, texto gris -->
       <div class="card-meta">
         <span class="precio">${{ "%.2f"|format(p["precio"]) }}<span style="font-size:.65rem;color:var(--gris-texto);font-family:var(--font-body);"> MXN</span></span>
         <span class="pill">Stock: {{ p["stock"] }}</span>
       </div>
+
+      <!-- Acciones según rol del usuario -->
       <div class="row">
         <a class="btn sm" href="{{ url_for('producto', producto_id=p['id']) }}">Ver más</a>
 
         {% if usuario and usuario.rol == 'admin' %}
-          <a class="btn sm" href="{{ url_for('admin_editar_producto', pid=p['id']) }}" style="border-color:var(--dorado);color:var(--dorado);">Editar</a>
+          <!-- Admin: enlace a editar el producto -->
+          <a class="btn sm" href="{{ url_for('admin_editar_producto', pid=p['id']) }}"
+             style="border-color:var(--cobre);color:var(--cobre);">Editar</a>
+
         {% elif usuario %}
-          <form method="post" action="{{ url_for('carrito_agregar') }}" style="display:flex;gap:5px;align-items:center;">
+          <!-- Usuario logueado: formulario de agregar al carrito
+               .qty: input numérico, max limitado al stock disponible -->
+          <form method="post" action="{{ url_for('carrito_agregar') }}"
+                style="display:flex;gap:5px;align-items:center;">
             <input type="hidden" name="producto_id" value="{{ p['id'] }}">
-            <input class="qty" type="number" name="cantidad" min="1" max="{{ p['stock'] }}" value="1">
+            <input class="qty" type="number" name="cantidad"
+                   min="1" max="{{ p['stock'] }}" value="1">
             <button class="btn primary sm" type="submit">+ Carrito</button>
           </form>
+
         {% else %}
+          <!-- Visitante: link a login -->
           <a class="btn sm" href="{{ url_for('login') }}" style="opacity:.6;">Inicia sesión</a>
         {% endif %}
       </div>
+
     </div>
   </div>
   {% else %}
-  <p style="color:var(--gris-texto);grid-column:1/-1;">No hay productos disponibles.</p>
+    <p style="color:var(--gris-texto);grid-column:1/-1;">No hay productos disponibles.</p>
   {% endfor %}
 </div>
+
 {% endblock %}

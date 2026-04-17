@@ -1,28 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
+
+<!-- CSS: .auth-wrap / .auth-card — mismos que registro.html -->
 <div class="auth-wrap">
   <div class="auth-card">
+
     <p class="auth-logo">Maison de Parfums</p>
     <p class="auth-sub">Iniciar sesión</p>
 
     <form method="post" action="{{ url_for('login') }}">
+
       <div class="form-group">
         <label class="lbl">Correo electrónico</label>
-        <input class="input" type="email" name="email" placeholder="tu@correo.com" required autofocus>
+        <input class="input" type="email" name="email"
+               placeholder="tu@correo.com" required autofocus>
       </div>
+
       <div class="form-group">
         <label class="lbl">Contraseña</label>
-        <input class="input" type="password" name="password" placeholder="••••••••" required>
+        <input class="input" type="password" name="password"
+               placeholder="••••••••" required>
       </div>
-      <button class="btn primary" type="submit" style="width:100%;margin-top:.4rem;">Entrar</button>
+
+      <button class="btn primary" type="submit" style="width:100%;margin-top:.4rem;">
+        Entrar
+      </button>
+
     </form>
 
-    <div class="auth-link">¿No tienes cuenta? <a href="{{ url_for('registro') }}">Regístrate</a></div>
+    <div class="auth-link">
+      ¿No tienes cuenta? <a href="{{ url_for('registro') }}">Regístrate</a>
+    </div>
 
+    <!-- Sección de acceso demo — eliminar en producción
+         Las credenciales están definidas en tienda_db.py -->
     <div class="auth-demo">
       <p class="auth-demo-title">Acceso demo</p>
-      <p><span style="color:var(--dorado)">admin@perfumeria.com</span> / admin123</p>
+      <p><span style="color:var(--cobre);">admin@perfumeria.com</span> / admin123</p>
+      <p><span style="color:var(--verde-medio);">cliente@perfumeria.com</span> / cliente123</p>
     </div>
+
   </div>
 </div>
+
 {% endblock %}

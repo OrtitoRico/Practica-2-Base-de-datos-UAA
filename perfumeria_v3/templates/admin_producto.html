@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {% block content %}
+
 <a class="btn" href="{{ url_for('admin') }}" style="margin-bottom:1.5rem;display:inline-block;">← Volver al panel</a>
 
 <div style="max-width:600px;">
+
+  <!-- Título: "Editar [nombre]" al editar, "Agregar Nuevo Perfume" al crear
+       CSS: .section-title → <span> color --cobre italic -->
   <h2 class="section-title">
     {% if p %}Editar <span>{{ p["nombre"] }}</span>
     {% else %}Agregar <span>Nuevo Perfume</span>{% endif %}
   </h2>
 
-  <div style="background:var(--negro-card);border:1px solid var(--borde);border-radius:3px;padding:2rem;">
+  <div style="background:var(--blanco);border:1px solid var(--borde);border-radius:var(--r);padding:2rem;">
     <form method="post">
 
-      <!-- Fila 1: Nombre + Marca -->
+      <!-- Nombre + Marca — CSS: .form-row-2 → grid 2 columnas -->
       <div class="form-row-2">
         <div class="form-group">
           <label class="lbl">Nombre del perfume *</label>
@@ -34,21 +38,22 @@
                   placeholder="Notas olfativas, sensación, ocasión...">{{ p['descripcion'] if p else '' }}</textarea>
       </div>
 
-      <!-- Fila 2: ml + Intensidad + Familia -->
+      <!-- ml + Intensidad + Familia — CSS: .form-row-3 → grid 3 columnas -->
       <div class="form-row-3">
         <div class="form-group">
           <label class="lbl">Tamaño (ml) *</label>
           <select class="input" name="ml">
             {% for size in [30, 50, 75, 100, 150, 200] %}
-            <option value="{{ size }}" {{ 'selected' if p and p['ml']==size else '' }}>{{ size }} ml</option>
+            <option value="{{ size }}" {{ 'selected' if p and p['ml']==size }}>{{ size }} ml</option>
             {% endfor %}
           </select>
         </div>
         <div class="form-group">
           <label class="lbl">Intensidad *</label>
+          <!-- Valores deben coincidir con el CHECK en tienda_db.py -->
           <select class="input" name="intensidad">
             {% for intens in ['EDC','EDT','EDP','Parfum','Extrait'] %}
-            <option value="{{ intens }}" {{ 'selected' if p and p['intensidad']==intens else '' }}>{{ intens }}</option>
+            <option value="{{ intens }}" {{ 'selected' if p and p['intensidad']==intens }}>{{ intens }}</option>
             {% endfor %}
           </select>
         </div>
@@ -56,18 +61,28 @@
           <label class="lbl">Familia olfativa *</label>
           <select class="input" name="familia">
             {% for fam in ['Amaderado','Oriental','Fougère','Acuático','Floral','Cítrico','Aromático','Gourmand'] %}
-            <option value="{{ fam }}" {{ 'selected' if p and p['familia']==fam else '' }}>{{ fam }}</option>
+            <option value="{{ fam }}" {{ 'selected' if p and p['familia']==fam }}>{{ fam }}</option>
             {% endfor %}
           </select>
         </div>
       </div>
 
-      <!-- Fila 3: Precio + Stock -->
-      <div class="form-row-2">
+      <!-- Precio de venta + Costo de producción + Stock
+           Precio: lo que paga el cliente (no cambia)
+           Costo:  precio de compra al proveedor — margen = (precio-costo)/precio
+           Si se deja vacío el costo, app.py calcula precio/1.30 (margen ~30%) -->
+      <div class="form-row-3">
         <div class="form-group">
-          <label class="lbl">Precio (MXN) *</label>
+          <label class="lbl">Precio venta (MXN) *</label>
           <input class="input" type="number" name="precio" step="0.01" min="0" required
                  value="{{ p['precio'] if p else '' }}" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Costo producción</label>
+          <!-- Si se deja vacío se calcula automáticamente con margen 30% -->
+          <input class="input" type="number" name="costo" step="0.01" min="0"
+                 value="{{ p['costo'] if p else '' }}"
+                 placeholder="Auto (~30% margen)">
         </div>
         <div class="form-group">
           <label class="lbl">Stock *</label>
@@ -76,6 +91,16 @@
         </div>
       </div>
 
+      <!-- Indicador de margen calculado (solo al editar) -->
+      {% if p and p['precio'] > 0 %}
+      {% set margen = ((p['precio'] - p['costo']) / p['precio'] * 100) | round(1) %}
+      <p style="font-size:.72rem;color:{% if margen >= 25 %}var(--verde-medio){% else %}var(--cobre){% endif %};
+                margin-bottom:.8rem;letter-spacing:.06em;">
+        Margen actual: {{ margen }}%
+        {% if margen < 20 %} ⚠ por debajo del mínimo recomendado (20%){% endif %}
+      </p>
+      {% endif %}
+
       <button class="btn primary" type="submit" style="width:100%;margin-top:.5rem;">
         {% if p %}Guardar cambios{% else %}Agregar a la colección{% endif %}
       </button>
@@ -83,4 +108,5 @@
     </form>
   </div>
 </div>
+
 {% endblock %}

@@ -1,7 +1,7 @@
 # app.py
 from flask import (Flask, render_template, request, redirect,
                    url_for, session, flash)
-from tienda_db import BaseDatosTienda
+from tienda_db import BaseDatosTienda, ESTADOS_ENTREGA
 from functools import wraps
 
 app = Flask(__name__)
@@ -11,9 +11,9 @@ db = BaseDatosTienda(ruta="./", bd="tienda.sqlite3")
 db.semilla_productos()
 
 
-# ── Helpers de sesión ────────────────────────────────────────────
+# ── Helpers ──────────────────────────────────────────────────────
 def usuario_actual():
-    return session.get("usuario")          # dict con id, nombre, email, rol
+    return session.get("usuario")
 
 def es_admin():
     u = usuario_actual()
@@ -45,7 +45,7 @@ def admin_requerido(f):
     return wrapped
 
 def solo_usuario(f):
-    """Solo consumidores pueden acceder — los admins no tienen carrito."""
+    """Solo consumidores — admins no tienen carrito ni compras."""
     @wraps(f)
     def wrapped(*args, **kwargs):
         u = usuario_actual()
@@ -87,27 +87,16 @@ def registro():
         nombre   = request.form.get("nombre", "").strip()
         email    = request.form.get("email", "").strip()
         password = request.form.get("password", "")
-        rol      = request.form.get("rol", "usuario")
-
-        # Validar código si elige admin
-        if rol == "admin":
-            if request.form.get("codigo_admin", "") != "PARFUM2025":
-                flash("Código de administrador incorrecto.")
-                return redirect(url_for("registro"))
-
         if not nombre or not email or not password:
             flash("Completa todos los campos.")
             return redirect(url_for("registro"))
-
         if len(password) < 6:
             flash("La contraseña debe tener al menos 6 caracteres.")
             return redirect(url_for("registro"))
-
         if db.email_existe(email):
             flash("Ese correo ya está registrado.")
             return redirect(url_for("registro"))
-
-        uid = db.crear_usuario(nombre, email, password, rol)
+        uid = db.crear_usuario(nombre, email, password, "usuario")
         if uid:
             flash("Cuenta creada. Ahora inicia sesión.")
             return redirect(url_for("login"))
@@ -122,7 +111,7 @@ def logout():
     return redirect(url_for("index"))
 
 
-# ── Catálogo (público) ───────────────────────────────────────────
+# ── Catálogo ─────────────────────────────────────────────────────
 @app.route("/")
 def index():
     productos = db.listar_productos()
@@ -139,7 +128,7 @@ def producto(producto_id):
                            carrito=carrito_session(), usuario=usuario_actual())
 
 
-# ── Carrito (requiere login) ─────────────────────────────────────
+# ── Carrito ──────────────────────────────────────────────────────
 @app.route("/carrito/agregar", methods=["POST"])
 @solo_usuario
 def carrito_agregar():
@@ -186,17 +175,22 @@ def carrito_quitar():
 @solo_usuario
 def checkout():
     u = usuario_actual()
-    nombre = request.form.get("nombre", "").strip() or u["nombre"]
-    email  = request.form.get("email", "").strip()  or u["email"]
-    cart   = carrito_session()
+    nombre    = request.form.get("nombre", "").strip()    or u["nombre"]
+    email     = request.form.get("email", "").strip()     or u["email"]
+    domicilio = request.form.get("domicilio", "").strip()
+    cart      = carrito_session()
 
+    if not domicilio:
+        flash("Ingresa tu dirección de entrega.")
+        return redirect(url_for("carrito"))
     if not cart:
         flash("Tu carrito está vacío.")
         return redirect(url_for("index"))
 
     items = [{"producto_id": int(pid), "cantidad": int(qty)}
              for pid, qty in cart.items()]
-    pedido_id = db.crear_pedido(nombre, email, items)
+    # crear_pedido ahora recibe domicilio
+    pedido_id = db.crear_pedido(nombre, email, domicilio, items)
     if not pedido_id:
         flash("No se pudo procesar el pedido (¿stock insuficiente?).")
         return redirect(url_for("carrito"))
@@ -204,6 +198,33 @@ def checkout():
     session["carrito"] = {}
     return render_template("checkout_ok.html", pedido_id=pedido_id,
                            usuario=usuario_actual(), carrito={})
+
+
+# ── Mis pedidos (usuario) ────────────────────────────────────────
+@app.route("/mis-pedidos")
+@solo_usuario
+def mis_pedidos():
+    """El usuario ve todos sus pedidos con el estado de entrega."""
+    u = usuario_actual()
+    pedidos = db.pedidos_de_usuario(u["email"])
+    return render_template("mis_pedidos.html", pedidos=pedidos,
+                           usuario=u, carrito=carrito_session(),
+                           estados=ESTADOS_ENTREGA)
+
+
+@app.route("/mis-pedidos/<int:pedido_id>")
+@solo_usuario
+def detalle_pedido(pedido_id):
+    """Detalle de un pedido específico del usuario."""
+    u = usuario_actual()
+    pedido, items = db.obtener_pedido(pedido_id)
+    # Verificar que el pedido pertenece al usuario
+    if not pedido or pedido["cliente_email"] != u["email"]:
+        flash("Pedido no encontrado.")
+        return redirect(url_for("mis_pedidos"))
+    return render_template("detalle_pedido.html", pedido=pedido, items=items,
+                           usuario=u, carrito=carrito_session(),
+                           estados=ESTADOS_ENTREGA)
 
 
 # ── Panel de administración ──────────────────────────────────────
@@ -215,6 +236,28 @@ def admin():
                            pedidos=db.listar_pedidos(),
                            usuarios=db.listar_usuarios(),
                            usuario=usuario_actual(),
+                           carrito=carrito_session(),
+                           estados=ESTADOS_ENTREGA)
+
+
+@app.route("/admin/pedido/<int:pedido_id>/estado", methods=["POST"])
+@admin_requerido
+def admin_cambiar_estado(pedido_id):
+    """El admin actualiza el estado de entrega de un pedido."""
+    nuevo_estado = request.form.get("estado", "")
+    if db.actualizar_estado_pedido(pedido_id, nuevo_estado):
+        flash(f"Pedido #{pedido_id:04d} → {nuevo_estado}.")
+    else:
+        flash("Estado inválido.")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/reporte")
+@admin_requerido
+def admin_reporte():
+    r = db.reporte_ventas()
+    return render_template("reporte.html", r=r,
+                           usuario=usuario_actual(),
                            carrito=carrito_session())
 
 
@@ -222,6 +265,7 @@ def admin():
 @admin_requerido
 def admin_nuevo_producto():
     if request.method == "POST":
+        costo = request.form.get("costo") or None
         db.crear_producto(
             nombre      = request.form.get("nombre", ""),
             descripcion = request.form.get("descripcion", ""),
@@ -231,6 +275,7 @@ def admin_nuevo_producto():
             ml          = request.form.get("ml", 100),
             intensidad  = request.form.get("intensidad", "EDP"),
             familia     = request.form.get("familia", "Oriental"),
+            costo       = float(costo) if costo else None,
         )
         flash("Perfume agregado a la colección.")
         return redirect(url_for("admin"))
@@ -246,6 +291,7 @@ def admin_editar_producto(pid):
         flash("Producto no encontrado.")
         return redirect(url_for("admin"))
     if request.method == "POST":
+        costo = request.form.get("costo") or None
         db.actualizar_producto(
             producto_id = pid,
             nombre      = request.form.get("nombre", ""),
@@ -256,6 +302,7 @@ def admin_editar_producto(pid):
             familia     = request.form.get("familia", "Oriental"),
             precio      = request.form.get("precio", 0),
             stock       = request.form.get("stock", 0),
+            costo       = float(costo) if costo else None,
         )
         flash(f"'{p['nombre']}' actualizado.")
         return redirect(url_for("admin"))
@@ -273,7 +320,7 @@ def admin_eliminar_producto(pid):
     return redirect(url_for("admin"))
 
 
-# ── Ruta legacy (mantiene compatibilidad) ────────────────────────
+# ── Ruta legacy ──────────────────────────────────────────────────
 @app.route("/producto/nuevo", methods=["GET", "POST"])
 @admin_requerido
 def producto_nuevo():
@@ -282,24 +329,14 @@ def producto_nuevo():
 
 if __name__ == "__main__":
     app.run(debug=True)
-
     """
-    Instrucciones:
-      pip install flask
-      py app.py
-      http://127.0.0.1:5000/
+    pip install flask  |  py app.py  |  http://127.0.0.1:5000/
 
-    ── Cuenta ADMINISTRADOR ──────────────────────────────
-      Email:    admin@perfumeria.com
-      Password: admin123
-      Puede: gestionar productos, ver pedidos, ver usuarios.
-      No puede: agregar al carrito ni realizar compras.
+    Admin:   admin@perfumeria.com  / admin123
+    Cliente: cliente@perfumeria.com / cliente123
 
-    ── Cuenta CONSUMIDOR (demo) ──────────────────────────
-      Email:    cliente@perfumeria.com
-      Password: cliente123
-      Puede: agregar al carrito, ver carrito y hacer checkout.
-      No puede: acceder al panel de administración.
-
-    Código para registrar nuevos admins: PARFUM2025
+    Rutas nuevas:
+      /mis-pedidos             → historial + estado de entrega del usuario
+      /mis-pedidos/<id>        → detalle de un pedido
+      /admin/pedido/<id>/estado → el admin cambia el estado (POST)
     """

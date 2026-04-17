@@ -1,15 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
 
+<!-- Encabezado del panel -->
 <div class="admin-header">
   <div>
-    <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:300;color:var(--dorado);margin:0;">Panel de Administración</h2>
-    <p style="font-size:.7rem;letter-spacing:.15em;color:var(--gris-texto);text-transform:uppercase;margin-top:3px;">Maison de Parfums · {{ usuario.nombre }}</p>
+    <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:300;color:var(--cobre);margin:0;">
+      Panel de Administración
+    </h2>
+    <p style="font-size:.7rem;letter-spacing:.15em;color:var(--gris-texto);text-transform:uppercase;margin-top:3px;">
+      Maison de Parfums · {{ usuario.nombre }}
+    </p>
   </div>
-  <a href="{{ url_for('admin_nuevo_producto') }}" class="btn primary">+ Nuevo perfume</a>
+  <div style="display:flex;gap:.6rem;">
+    <a href="{{ url_for('admin_reporte') }}" class="btn"
+       style="border-color:var(--cobre);color:var(--cobre);">📊 Reporte</a>
+    <a href="{{ url_for('admin_nuevo_producto') }}" class="btn primary">+ Nuevo perfume</a>
+  </div>
 </div>
 
-<!-- Stats rápidas -->
+
+<!-- STATS RÁPIDAS
+     CSS: .stats-row → grid 4 columnas
+          .stat-card / .stat-num / .stat-label -->
 <div class="stats-row">
   <div class="stat-card">
     <span class="stat-num">{{ productos|length }}</span>
@@ -29,29 +41,47 @@
   </div>
 </div>
 
-<!-- ── TABLA DE PRODUCTOS ── -->
+
+<!-- TABLA DE PRODUCTOS — incluye columna Costo y Margen
+     CSS: .admin-section / .admin-section-title / .table / .badge-intensity -->
 <div class="admin-section">
   <h3 class="admin-section-title">Catálogo de Perfumes</h3>
   <table class="table">
     <thead>
       <tr>
         <th>#</th><th>Perfume</th><th>Marca</th><th>Intensidad</th>
-        <th>ml</th><th>Familia</th><th>Precio</th><th>Stock</th><th>Acciones</th>
+        <th>Precio</th><th>Costo</th><th>Margen</th><th>Stock</th><th>Acciones</th>
       </tr>
     </thead>
     <tbody>
       {% for p in productos %}
+      <!-- p["costo"] → precio de compra del perfume
+           margen = (precio - costo) / precio × 100 -->
+      {% set margen = ((p["precio"] - p["costo"]) / p["precio"] * 100) | round(1) if p["precio"] > 0 else 0 %}
       <tr>
         <td style="color:var(--gris-texto);">{{ p["id"] }}</td>
         <td style="font-family:var(--font-display);font-size:1rem;">{{ p["nombre"] }}</td>
-        <td style="color:var(--dorado);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase">{{ p["marca"] }}</td>
+        <td style="color:var(--cobre);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;">{{ p["marca"] }}</td>
         <td><span class="badge-intensity">{{ p["intensidad"] }}</span></td>
-        <td style="color:var(--gris-texto);">{{ p["ml"] }}ml</td>
-        <td style="color:var(--gris-texto);font-size:.75rem;">{{ p["familia"] }}</td>
+        <!-- Precio de venta (no se modifica al cliente) -->
         <td>${{ "%.2f"|format(p["precio"]) }}</td>
-        <td><span style="color:{% if p['stock'] <= 3 %}#e07070{% else %}var(--blanco-hueso){% endif %}">{{ p["stock"] }}</span></td>
+        <!-- Costo de producción/compra — solo visible para admin -->
+        <td style="color:var(--gris-texto);">${{ "%.2f"|format(p["costo"]) }}</td>
+        <!-- Margen: verde si >= 25%, amarillo si < 25% -->
+        <td>
+          <span style="color:{% if margen >= 25 %}var(--verde-medio){% else %}var(--cobre){% endif %};
+                       font-weight:600;">{{ margen }}%</span>
+        </td>
+        <!-- Stock en rojo si <= 3 unidades -->
+        <td>
+          <span style="color:{% if p['stock'] <= 3 %}#e07070{% else %}var(--verde-bosque){% endif %};
+                       font-weight:{% if p['stock'] <= 3 %}700{% else %}400{% endif %};">
+            {{ p["stock"] }}
+          </span>
+        </td>
         <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
-          <a href="{{ url_for('admin_editar_producto', pid=p['id']) }}" class="btn sm" style="border-color:var(--dorado);color:var(--dorado);">Editar</a>
+          <a href="{{ url_for('admin_editar_producto', pid=p['id']) }}"
+             class="btn sm" style="border-color:var(--cobre);color:var(--cobre);">Editar</a>
           <form method="post" action="{{ url_for('admin_eliminar_producto', pid=p['id']) }}"
                 onsubmit="return confirm('¿Eliminar {{ p['nombre'] }}?')">
             <button class="btn danger sm" type="submit">Eliminar</button>
@@ -63,32 +93,67 @@
   </table>
 </div>
 
-<!-- ── PEDIDOS ── -->
+
+<!-- TABLA DE PEDIDOS con selector de estado de entrega
+     El admin puede cambiar el estado directamente desde aquí.
+     estados viene de ESTADOS_ENTREGA en tienda_db.py -->
 <div class="admin-section">
-  <h3 class="admin-section-title">Pedidos Recientes</h3>
+  <h3 class="admin-section-title">Pedidos — Estado de Entrega</h3>
   {% if pedidos %}
   <table class="table">
     <thead>
-      <tr><th>#</th><th>Cliente</th><th>Email</th><th>Total</th><th>Fecha</th></tr>
+      <tr><th>#</th><th>Cliente</th><th>Domicilio</th><th>Total</th><th>Fecha</th><th>Estado</th></tr>
     </thead>
     <tbody>
       {% for ped in pedidos %}
+      <!-- Colores del badge de estado -->
+      {% set colores = {
+        'pendiente':  ('rgba(107,107,107,0.12)', '#6b6b6b'),
+        'confirmado': ('rgba(45,74,62,0.12)',    '#2d4a3e'),
+        'en_camino':  ('rgba(181,101,29,0.15)',  '#b5651d'),
+        'entregado':  ('rgba(45,120,60,0.15)',   '#2d7a3c'),
+        'cancelado':  ('rgba(180,50,50,0.12)',   '#c05050')
+      } %}
+      {% set bg, fg = colores.get(ped["estado"], ('rgba(107,107,107,0.12)', '#6b6b6b')) %}
       <tr>
-        <td style="color:var(--dorado)">#{{ "%04d"|format(ped["id"]) }}</td>
-        <td>{{ ped["cliente_nombre"] }}</td>
-        <td style="color:var(--gris-texto)">{{ ped["cliente_email"] or "—" }}</td>
-        <td style="color:var(--dorado-claro);font-family:var(--font-display)">${{ "%.2f"|format(ped["total"]) }}</td>
-        <td style="color:var(--gris-texto);font-size:.7rem">{{ ped["creado_en"] }}</td>
+        <td style="color:var(--cobre);">#{{ "%04d"|format(ped["id"]) }}</td>
+        <td>
+          <div>{{ ped["cliente_nombre"] }}</div>
+          <div style="color:var(--gris-texto);font-size:.7rem;">{{ ped["cliente_email"] or "—" }}</div>
+        </td>
+        <!-- Domicilio truncado para que no rompa la tabla -->
+        <td style="color:var(--gris-texto);font-size:.75rem;max-width:180px;">
+          {{ (ped["domicilio"] or "—")[:60] }}{% if ped["domicilio"] and ped["domicilio"]|length > 60 %}...{% endif %}
+        </td>
+        <td style="color:var(--cobre);font-family:var(--font-display);">${{ "%.2f"|format(ped["total"]) }}</td>
+        <td style="color:var(--gris-texto);font-size:.7rem;">{{ ped["creado_en"][:10] }}</td>
+        <td>
+          <!-- Selector de estado: POST a /admin/pedido/<id>/estado
+               El admin elige el nuevo estado y se guarda inmediatamente -->
+          <form method="post"
+                action="{{ url_for('admin_cambiar_estado', pedido_id=ped['id']) }}"
+                style="display:flex;align-items:center;gap:.4rem;">
+            <select name="estado" class="input" style="padding:5px 8px;font-size:.72rem;width:auto;">
+              {% for e in estados %}
+              <option value="{{ e }}" {% if e == ped["estado"] %}selected{% endif %}>
+                {{ e.replace("_", " ") }}
+              </option>
+              {% endfor %}
+            </select>
+            <button class="btn sm primary" type="submit">✓</button>
+          </form>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p style="color:var(--gris-texto);font-size:.78rem">Aún no hay pedidos.</p>
+  <p style="color:var(--gris-texto);font-size:.78rem;">Aún no hay pedidos.</p>
   {% endif %}
 </div>
 
-<!-- ── USUARIOS ── -->
+
+<!-- TABLA DE USUARIOS -->
 <div class="admin-section">
   <h3 class="admin-section-title">Usuarios Registrados</h3>
   <table class="table">
@@ -98,11 +163,12 @@
     <tbody>
       {% for u in usuarios %}
       <tr>
-        <td style="color:var(--gris-texto)">{{ u["id"] }}</td>
+        <td style="color:var(--gris-texto);">{{ u["id"] }}</td>
         <td>{{ u["nombre"] }}</td>
-        <td style="color:var(--gris-texto)">{{ u["email"] }}</td>
+        <td style="color:var(--gris-texto);">{{ u["email"] }}</td>
+        <!-- .badge-admin o .badge-usuario según el rol -->
         <td><span class="badge-{{ u['rol'] }}">{{ u["rol"] }}</span></td>
-        <td style="color:var(--gris-texto);font-size:.7rem">{{ u["creado_en"] }}</td>
+        <td style="color:var(--gris-texto);font-size:.7rem;">{{ u["creado_en"] }}</td>
       </tr>
       {% endfor %}
     </tbody>

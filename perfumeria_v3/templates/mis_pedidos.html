@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="section-title" style="margin-top:1rem;">Mis <span>Pedidos</span></h2>
+<p class="section-sub">Historial y estado de entrega</p>
+
+{% if not pedidos %}
+<div style="text-align:center;padding:4rem 2rem;">
+  <p style="font-family:var(--font-display);font-size:3.5rem;color:var(--cobre);opacity:.2;margin-bottom:1rem;">✦</p>
+  <p style="color:var(--gris-texto);font-size:.85rem;">Aún no tienes pedidos.</p>
+  <a href="{{ url_for('index') }}" class="btn primary" style="margin-top:1.2rem;display:inline-block;">Ver colección</a>
+</div>
+
+{% else %}
+
+<!-- Lista de pedidos del usuario
+     pedidos viene de db.pedidos_de_usuario(email) en app.py -->
+<div style="display:flex;flex-direction:column;gap:1.2rem;">
+
+  {% for ped in pedidos %}
+  <!-- Card de pedido individual
+       CSS: background --blanco, borde --borde -->
+  <div style="background:var(--blanco);border:1px solid var(--borde);border-radius:var(--r);overflow:hidden;">
+
+    <!-- Encabezado del card: número, fecha, total, estado -->
+    <div style="display:flex;justify-content:space-between;align-items:center;
+                flex-wrap:wrap;gap:.8rem;padding:1rem 1.4rem;
+                background:var(--crema-oscura);border-bottom:1px solid var(--borde);">
+
+      <div>
+        <!-- Número de pedido formateado con 4 dígitos -->
+        <span style="font-family:var(--font-display);font-size:1.2rem;color:var(--cobre);">
+          #{{ "%04d"|format(ped["id"]) }}
+        </span>
+        <span style="color:var(--gris-texto);font-size:.7rem;margin-left:.8rem;">
+          {{ ped["creado_en"][:10] }}
+        </span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <!-- Total del pedido -->
+        <span style="font-family:var(--font-display);font-size:1.1rem;color:var(--verde-bosque);">
+          ${{ "%.2f"|format(ped["total"]) }} MXN
+        </span>
+
+        <!-- Badge de estado — colores según estado
+             pendiente=gris, confirmado=azul, en_camino=naranja,
+             entregado=verde, cancelado=rojo -->
+        {% set colores = {
+          'pendiente':  ('rgba(107,107,107,0.12)', '#6b6b6b'),
+          'confirmado': ('rgba(45,74,62,0.12)',    '#2d4a3e'),
+          'en_camino':  ('rgba(181,101,29,0.15)',  '#b5651d'),
+          'entregado':  ('rgba(45,120,60,0.15)',   '#2d7a3c'),
+          'cancelado':  ('rgba(180,50,50,0.12)',   '#c05050')
+        } %}
+        {% set bg, fg = colores.get(ped["estado"], ('rgba(107,107,107,0.12)', '#6b6b6b')) %}
+        <span style="background:{{ bg }};color:{{ fg }};
+                     font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;
+                     padding:4px 10px;border-radius:3px;font-weight:600;">
+          {{ ped["estado"].replace("_", " ") }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Cuerpo del card: domicilio y link al detalle -->
+    <div style="padding:1rem 1.4rem;display:flex;justify-content:space-between;
+                align-items:center;flex-wrap:wrap;gap:.6rem;">
+      <div>
+        <p style="font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;
+                  color:var(--gris-texto);margin-bottom:.2rem;">Dirección de entrega</p>
+        <!-- ped["domicilio"] → dirección guardada al hacer checkout -->
+        <p style="font-size:.88rem;color:var(--verde-bosque);">{{ ped["domicilio"] or "—" }}</p>
+      </div>
+      <!-- Enlace al detalle del pedido -->
+      <a href="{{ url_for('detalle_pedido', pedido_id=ped['id']) }}"
+         class="btn sm">Ver detalle</a>
+    </div>
+
+    <!-- Barra de progreso del estado de entrega
+         Muestra visualmente en qué paso está el pedido -->
+    {% if ped["estado"] != "cancelado" %}
+    {% set pasos = ["pendiente", "confirmado", "en_camino", "entregado"] %}
+    {% set paso_actual = pasos.index(ped["estado"]) if ped["estado"] in pasos else 0 %}
+    <div style="padding:.6rem 1.4rem 1rem;border-top:1px solid var(--borde);">
+      <div style="display:flex;justify-content:space-between;position:relative;">
+        <!-- Línea de fondo gris -->
+        <div style="position:absolute;top:10px;left:0;right:0;height:2px;background:var(--borde);z-index:0;"></div>
+        <!-- Línea de progreso coloreada -->
+        <div style="position:absolute;top:10px;left:0;height:2px;z-index:1;
+                    background:var(--cobre);
+                    width:{{ (paso_actual / 3 * 100)|int }}%;"></div>
+
+        {% for paso in pasos %}{% set i = loop.index0 %}
+        <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;">
+          <!-- Círculo del paso: relleno si ya pasó, vacío si es futuro -->
+          <div style="width:20px;height:20px;border-radius:50%;
+                      background:{% if i <= paso_actual %}var(--cobre){% else %}var(--blanco){% endif %};
+                      border:2px solid {% if i <= paso_actual %}var(--cobre){% else %}var(--borde){% endif %};"></div>
+          <span style="font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;
+                       color:{% if i <= paso_actual %}var(--cobre){% else %}var(--gris-suave){% endif %};">
+            {{ paso.replace("_", " ") }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <!-- Estado cancelado -->
+    <div style="padding:.6rem 1.4rem 1rem;border-top:1px solid var(--borde);">
+      <span style="font-size:.72rem;color:#c05050;letter-spacing:.1em;">✕ Pedido cancelado</span>
+    </div>
+    {% endif %}
+
+  </div>
+  {% endfor %}
+
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,6 +1,863 @@
-body {
-  margin: 0;
-  padding: 0;
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Raleway:wght@300;400;500;600&display=swap");
+
+/* ══════════════════════════════════════════════════════════════
+   CSS CUSTOM PROPERTIES (variables globales)
+   Estas variables se pueden usar en cualquier template con var(--nombre)
+   Si editas styles.scss, los valores de aquí deben coincidir con
+   las variables $sass del archivo SCSS.
+
+   Para cambiar un color en TODO el sitio:
+     1. Cambia el valor aquí (afecta inline styles de templates)
+     2. Cambia la variable $scss equivalente en styles.scss
+     3. Recompila: sass scss/styles.scss static/styles.css
+   ══════════════════════════════════════════════════════════════ */
+:root {
+  /* Fondos */
+  --crema:         #f7f3ec;   /* fondo principal del body */
+  --crema-oscura:  #ede8df;   /* fondo de imágenes y attrs */
+  --blanco:        #ffffff;   /* fondo de cards e inputs */
+
+  /* Color principal de marca (verdes) */
+  --verde-bosque:  #2d4a3e;   /* topbar, footer, btn primary, texto */
+  --verde-medio:   #3d6b5a;   /* hover btn, marcas de productos */
+  --verde-claro:   #5a8f7a;   /* acentos secundarios */
+
+  /* Color de acento (cobre) — precios, títulos destacados */
+  --cobre:         #b5651d;   /* precios, stat-num, títulos span */
+  --cobre-claro:   #d4822a;   /* hover carrito, brand em */
+
+  /* Textos y bordes */
+  --gris-texto:    #6b6b6b;   /* textos secundarios, labels */
+  --gris-suave:    #9a9a9a;   /* tags familia, badges ml */
+  --borde:         rgba(45,74,62,0.15);  /* bordes generales */
+  --borde-hover:   rgba(45,74,62,0.4);   /* borde hover en card */
+
+  /* Tipografías */
+  --font-display:  'Cormorant Garamond', Georgia, serif;  /* títulos, precios */
+  --font-body:     'Raleway', sans-serif;                  /* texto normal */
+
+  /* Otros */
+  --t:  0.22s ease;  /* velocidad de transiciones */
+  --r:  6px;         /* border-radius global */
+}
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
-/*# sourceMappingURL=styles.css.map */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Raleway", sans-serif;
+  background: #f7f3ec;
+  color: #2d4a3e;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+main, header, footer {
+  position: relative;
+  z-index: 1;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 2.5rem;
+  height: 70px;
+  background: #2d4a3e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+
+.brand {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  color: #f7f3ec;
+  text-transform: uppercase;
+}
+.brand em {
+  font-style: italic;
+  color: #d4822a;
+  font-weight: 300;
+}
+
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.nav-user {
+  font-size: 0.7rem;
+  color: #f7f3ec;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.cartlink {
+  text-decoration: none;
+  color: rgba(247, 243, 236, 0.7);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 0.22s ease;
+}
+.cartlink:hover {
+  color: #d4822a;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  flex: 1;
+}
+
+.section-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 300;
+  color: #2d4a3e;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.3rem;
+}
+.section-title span {
+  color: #b5651d;
+  font-style: italic;
+}
+
+.section-sub {
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+  margin-bottom: 2rem;
+}
+
+.auth-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: rgba(45, 74, 62, 0.06);
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-left: 3px solid #2d4a3e;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  color: #6b6b6b;
+  margin-bottom: 1.5rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1.2rem;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  animation: fadeUp 0.6s ease both;
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(45, 74, 62, 0.4);
+  box-shadow: 0 8px 28px rgba(45, 74, 62, 0.12);
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.card-img {
+  height: 130px;
+  position: relative;
+  overflow: hidden;
+  background: #ede8df;
+  border-bottom: 1px solid rgba(45, 74, 62, 0.15);
+}
+
+.card-img-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease, filter 0.3s ease;
+}
+.card:hover .card-img-photo {
+  transform: scale(1.06);
+}
+
+.card-img-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 3rem;
+  color: #3d6b5a;
+  opacity: 0.2;
+}
+
+.card-badges {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.badge-intensity {
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: rgba(247, 243, 236, 0.92);
+  color: #2d4a3e;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+
+.badge-intensity-lg {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: rgba(247, 243, 236, 0.92);
+  color: #2d4a3e;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  padding: 3px 10px;
+  border-radius: 2px;
+}
+
+.badge-ml {
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  background: rgba(247, 243, 236, 0.92);
+  color: #9a9a9a;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+
+.card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.card-marca {
+  font-size: 0.6rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #3d6b5a;
+  font-weight: 600;
+}
+
+.card h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1rem;
+  font-weight: 400;
+  color: #2d4a3e;
+  margin: 2px 0 4px;
+  line-height: 1.3;
+}
+
+.muted {
+  color: #6b6b6b;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  flex: 1;
+}
+
+.card-tag-row {
+  margin: 4px 0 2px;
+}
+
+.tag-familia {
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+.card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(45, 74, 62, 0.15);
+}
+
+.precio {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #b5651d;
+}
+
+.pill {
+  background: rgba(45, 74, 62, 0.08);
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  color: #6b6b6b;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  padding: 2px 9px;
+  border-radius: 2px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-family: "Raleway", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid #2d4a3e;
+  background: transparent;
+  color: #2d4a3e;
+  transition: all 0.22s ease;
+}
+.btn:hover {
+  background: #2d4a3e;
+  color: #f7f3ec;
+}
+.btn.primary {
+  background: #2d4a3e;
+  color: #f7f3ec;
+  border-color: #2d4a3e;
+  font-weight: 700;
+}
+.btn.primary:hover {
+  background: #3d6b5a;
+  border-color: #3d6b5a;
+}
+.btn.danger {
+  border-color: rgba(180, 50, 50, 0.4);
+  color: #c05050;
+}
+.btn.danger:hover {
+  background: rgba(180, 50, 50, 0.08);
+}
+.btn.sm {
+  padding: 6px 13px;
+  font-size: 0.62rem;
+}
+
+.qty {
+  width: 58px;
+  padding: 7px 6px;
+  background: #f7f3ec;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  color: #2d4a3e;
+  font-size: 0.95rem;
+  text-align: center;
+  font-family: "Raleway", sans-serif;
+}
+.qty:focus {
+  outline: none;
+  border-color: #3d6b5a;
+}
+
+.input {
+  padding: 10px 13px;
+  background: #ffffff;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  color: #2d4a3e;
+  font-family: "Raleway", sans-serif;
+  font-size: 0.95rem;
+  width: 100%;
+  transition: border-color 0.22s ease;
+}
+.input:focus {
+  outline: none;
+  border-color: #3d6b5a;
+  box-shadow: 0 0 0 3px rgba(45, 74, 62, 0.08);
+}
+.input::placeholder {
+  color: rgba(107, 107, 107, 0.5);
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.lbl {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+
+.alerts {
+  margin-bottom: 1rem;
+}
+
+.alert {
+  background: rgba(45, 74, 62, 0.06);
+  border: 1px solid rgba(45, 74, 62, 0.2);
+  border-left: 3px solid #2d4a3e;
+  color: #2d4a3e;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  background: #2d4a3e;
+  color: #f7f3ec;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid rgba(45, 74, 62, 0.15);
+}
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(45, 74, 62, 0.15);
+  font-size: 0.95rem;
+  color: #2d4a3e;
+  vertical-align: middle;
+  background: #ffffff;
+}
+.table tr:hover td {
+  background: #f7f3ec;
+}
+
+.checkout-wrap {
+  margin-top: 2rem;
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.checkout-form-box {
+  background: #ffffff;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  padding: 1.6rem;
+  min-width: 300px;
+}
+
+.prod-detail {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 3rem;
+  align-items: start;
+  max-width: 900px;
+}
+
+.prod-img-wrap {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+}
+
+.prod-img-photo {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.prod-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.prod-marca {
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #3d6b5a;
+  font-weight: 600;
+}
+
+.prod-nombre {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 300;
+  color: #2d4a3e;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.prod-precio {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 2rem;
+  color: #b5651d;
+}
+
+.prod-desc {
+  color: #6b6b6b;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+.prod-attrs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0.4rem 0;
+}
+
+.attr-item {
+  background: #f7f3ec;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.attr-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+}
+
+.attr-value {
+  font-size: 0.82rem;
+  color: #2d4a3e;
+  font-weight: 500;
+}
+
+.badge-admin {
+  background: rgba(45, 74, 62, 0.1);
+  border: 1px solid rgba(45, 74, 62, 0.3);
+  color: #2d4a3e;
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+.badge-usuario {
+  background: rgba(181, 101, 29, 0.1);
+  border: 1px solid rgba(181, 101, 29, 0.3);
+  color: #b5651d;
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+
+.auth-wrap {
+  min-height: 75vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.auth-card {
+  background: #ffffff;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  padding: 2.5rem 2.2rem;
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-logo {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.8rem;
+  color: #2d4a3e;
+  text-align: center;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.3rem;
+}
+
+.auth-sub {
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+  margin-bottom: 2rem;
+}
+
+.auth-link {
+  text-align: center;
+  margin-top: 1.2rem;
+  font-size: 0.72rem;
+  color: #6b6b6b;
+}
+.auth-link a {
+  color: #3d6b5a;
+  text-decoration: none;
+}
+
+.auth-demo {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(45, 74, 62, 0.15);
+  text-align: center;
+}
+
+.auth-demo-title {
+  font-size: 0.62rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+  margin-bottom: 0.4rem;
+}
+
+.auth-demo p {
+  font-size: 0.72rem;
+  color: #6b6b6b;
+  line-height: 1.8;
+}
+
+.rol-tabs {
+  display: flex;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 1.4rem;
+}
+
+.rol-tab {
+  flex: 1;
+  padding: 9px;
+  background: #f7f3ec;
+  color: #6b6b6b;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  border: none;
+  transition: background 0.22s ease, color 0.22s ease;
+  font-family: "Raleway", sans-serif;
+}
+.rol-tab.active {
+  background: #2d4a3e;
+  color: #f7f3ec;
+  font-weight: 600;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem 0 1rem;
+  border-bottom: 1px solid rgba(45, 74, 62, 0.15);
+  margin-bottom: 2rem;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 2.5rem;
+}
+
+.stat-card {
+  background: #ffffff;
+  border: 1px solid rgba(45, 74, 62, 0.15);
+  border-radius: 6px;
+  padding: 1.2rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-num {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 2rem;
+  font-weight: 400;
+  color: #b5651d;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+}
+
+.admin-section {
+  margin-bottom: 2.5rem;
+}
+
+.admin-section-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: #2d4a3e;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid rgba(45, 74, 62, 0.15);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.footer {
+  border-top: 1px solid rgba(45, 74, 62, 0.15);
+  padding: 1.5rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #2d4a3e;
+  position: relative;
+  z-index: 1;
+}
+
+.footer-brand {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1rem;
+  color: #f7f3ec;
+  letter-spacing: 0.14em;
+}
+
+.footer-copy {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(247, 243, 236, 0.5);
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    padding: 0 1rem;
+  }
+  .container {
+    padding: 1.5rem 1rem 3rem;
+  }
+  .prod-detail {
+    grid-template-columns: 1fr;
+  }
+  .stats-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .form-row-2, .form-row-3 {
+    grid-template-columns: 1fr;
+  }
+  .footer {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+  .nav-group {
+    gap: 0.5rem;
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* ── Clases nuevas v3.1 — Reporte y anotaciones ───────────────── */
+
+/* .stat-sublabel → texto auxiliar pequeño debajo de stat-label (solo en reporte) */
+.stat-sublabel {
+  font-size: 0.62rem;
+  color: var(--gris-suave);
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+
+/* .report-section-label → etiqueta uppercase cobre antes de cada sección del reporte */
+.report-section-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+  margin-top: 1.5rem;
+  font-family: var(--font-body);
+}
+
+/* Primera aparición del label — sin margin-top */
+.report-section-label:first-child {
+  margin-top: 0;
+}
+
+/* Responsive adicional para reporte */
+@media (max-width: 720px) {
+  .report-inv-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

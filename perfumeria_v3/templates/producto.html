@@ -1,23 +1,50 @@
 {% extends "base.html" %}
 {% block content %}
+
 <a class="btn" href="{{ url_for('index') }}" style="margin-bottom:1.8rem;display:inline-block;">← Volver</a>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DETALLE DE PRODUCTO
+     CSS: .prod-detail → grid 2 columnas (imagen | info)
+          En móvil colapsa a 1 columna (media query en styles.css)
+     ═══════════════════════════════════════════════════════════ -->
 <div class="prod-detail">
+
+  <!-- Columna izquierda: imagen
+       CSS: .prod-img-wrap → borde + border-radius
+            .prod-img-photo → width 100%, object-fit cover -->
   <div class="prod-img-wrap">
     {% if p["imagen"] %}
-      <img src="{{ url_for('static', filename='img/' + p['imagen']) }}" alt="{{ p['nombre'] }}" class="prod-img-photo">
+      <img src="{{ url_for('static', filename='img/' + p['imagen']) }}"
+           alt="{{ p['nombre'] }}" class="prod-img-photo">
     {% else %}
-      <div style="aspect-ratio:1;background:linear-gradient(145deg,var(--azul-marino),var(--negro-hover));border:1px solid var(--borde);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:5rem;color:var(--dorado);opacity:.2;font-family:var(--font-display);">✦</div>
+      <!-- Placeholder cuando no hay imagen -->
+      <div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+                  background:linear-gradient(145deg,var(--verde-bosque),#111);
+                  border:1px solid var(--borde);border-radius:3px;
+                  font-size:5rem;color:var(--cobre);opacity:.2;
+                  font-family:var(--font-display);">✦</div>
     {% endif %}
   </div>
 
+  <!-- Columna derecha: información del perfume -->
   <div class="prod-info">
+
+    <!-- Marca en uppercase pequeño — color --verde-medio -->
     <span class="prod-marca">{{ p["marca"] or "Diseñador" }}</span>
+
+    <!-- Nombre del perfume — fuente --font-display, 2.2rem -->
     <h1 class="prod-nombre">{{ p["nombre"] }}</h1>
 
-    <!-- Atributos del perfume -->
+    <!-- Atributos: grid 2x2
+         CSS: .prod-attrs  → grid 2 columnas
+              .attr-item   → card crema con borde
+              .attr-label  → etiqueta pequeña gris
+              .attr-value  → valor en --verde-bosque -->
     <div class="prod-attrs">
       <div class="attr-item">
         <span class="attr-label">Intensidad</span>
+        <!-- .badge-intensity-lg: versión grande del badge de intensidad -->
         <span class="attr-value badge-intensity-lg">{{ p["intensidad"] }}</span>
       </div>
       <div class="attr-item">
@@ -34,25 +61,43 @@
       </div>
     </div>
 
-    <div style="height:1px;background:linear-gradient(to right,var(--dorado),transparent);opacity:.3;margin:.3rem 0;"></div>
+    <!-- Separador decorativo con degradado del --cobre -->
+    <div style="height:1px;background:linear-gradient(to right,var(--cobre),transparent);opacity:.3;margin:.3rem 0;"></div>
 
+    <!-- Descripción completa — .prod-desc: --gris-texto, line-height 1.8 -->
     <p class="prod-desc">{{ p["descripcion"] or "" }}</p>
 
-    <p class="prod-precio">${{ "%.2f"|format(p["precio"]) }} <span style="font-size:.7rem;color:var(--gris-texto);font-family:var(--font-body);">MXN</span></p>
+    <!-- Precio grande — fuente --font-display, color --cobre -->
+    <p class="prod-precio">${{ "%.2f"|format(p["precio"]) }}
+      <span style="font-size:.7rem;color:var(--gris-texto);font-family:var(--font-body);"> MXN</span>
+    </p>
 
+    <!-- Acción según rol y disponibilidad de stock -->
     {% if usuario and usuario.rol == 'admin' %}
-      <a href="{{ url_for('admin_editar_producto', pid=p['id']) }}" class="btn" style="border-color:var(--dorado);color:var(--dorado);display:inline-block;margin-top:.5rem;">Editar este perfume</a>
+      <a href="{{ url_for('admin_editar_producto', pid=p['id']) }}"
+         class="btn" style="border-color:var(--cobre);color:var(--cobre);
+         display:inline-block;margin-top:.5rem;">Editar este perfume</a>
+
     {% elif usuario and p["stock"] > 0 %}
-      <form method="post" action="{{ url_for('carrito_agregar') }}" style="display:flex;gap:.8rem;align-items:center;margin-top:.5rem;">
+      <!-- Formulario de carrito: max de cantidad = stock disponible -->
+      <form method="post" action="{{ url_for('carrito_agregar') }}"
+            style="display:flex;gap:.8rem;align-items:center;margin-top:.5rem;">
         <input type="hidden" name="producto_id" value="{{ p['id'] }}">
-        <input class="qty" type="number" name="cantidad" min="1" max="{{ p['stock'] }}" value="1" style="width:70px">
+        <input class="qty" type="number" name="cantidad"
+               min="1" max="{{ p['stock'] }}" value="1" style="width:70px">
         <button class="btn primary" type="submit">Agregar al carrito</button>
       </form>
+
     {% elif usuario and p["stock"] == 0 %}
-      <p style="color:#d07070;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;margin-top:.5rem;">Sin stock disponible</p>
+      <p style="color:#d07070;font-size:.75rem;letter-spacing:.1em;
+                text-transform:uppercase;margin-top:.5rem;">Sin stock disponible</p>
+
     {% else %}
-      <a href="{{ url_for('login') }}" class="btn primary" style="margin-top:.5rem;display:inline-block;">Inicia sesión para comprar</a>
+      <a href="{{ url_for('login') }}" class="btn primary"
+         style="margin-top:.5rem;display:inline-block;">Inicia sesión para comprar</a>
     {% endif %}
+
   </div>
 </div>
+
 {% endblock %}

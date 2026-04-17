@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Encabezado del reporte -->
+<div class="admin-header">
+  <div>
+    <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:300;color:var(--cobre);margin:0;">
+      Reporte de Ventas
+    </h2>
+    <p style="font-size:.7rem;letter-spacing:.15em;color:var(--gris-texto);text-transform:uppercase;margin-top:3px;">
+      Maison de Parfums · {{ usuario.nombre }}
+    </p>
+  </div>
+  <a href="{{ url_for('admin') }}" class="btn">← Volver al panel</a>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECCIÓN 1: MÉTRICAS FINANCIERAS
+     r.total_ingresos  → suma de (precio × cantidad) vendidos
+     r.total_costos    → suma de (costo × cantidad) — costo de producción
+     r.total_ganancia  → ingresos - costos
+     r.margen_promedio → ganancia / ingresos × 100 (%)
+     CSS: .stats-row → grid 4 columnas / .stat-card / .stat-num
+     ═══════════════════════════════════════════════════════════ -->
+<div class="stats-row">
+
+  <!-- Ingresos totales -->
+  <div class="stat-card">
+    <span class="stat-num">${{ "%.0f"|format(r.total_ingresos) }}</span>
+    <span class="stat-label">Ingresos</span>
+    <span style="font-size:.62rem;color:var(--gris-suave);">precio de venta × uds.</span>
+  </div>
+
+  <!-- Costos de producción totales -->
+  <div class="stat-card">
+    <span class="stat-num" style="color:var(--gris-texto);">${{ "%.0f"|format(r.total_costos) }}</span>
+    <span class="stat-label">Costos producción</span>
+    <span style="font-size:.62rem;color:var(--gris-suave);">costo compra × uds. vendidas</span>
+  </div>
+
+  <!-- Ganancia neta: ingresos - costos -->
+  <div class="stat-card" style="border-left:3px solid var(--verde-medio);">
+    <span class="stat-num" style="color:var(--verde-medio);">${{ "%.0f"|format(r.total_ganancia) }}</span>
+    <span class="stat-label">Ganancia neta</span>
+    <span style="font-size:.62rem;color:var(--gris-suave);">ingresos − costos</span>
+  </div>
+
+  <!-- Margen promedio en % -->
+  <div class="stat-card">
+    <span class="stat-num"
+          style="color:{% if r.margen_promedio >= 25 %}var(--verde-medio){% else %}var(--cobre){% endif %};">
+      {{ "%.1f"|format(r.margen_promedio) }}%
+    </span>
+    <span class="stat-label">Margen promedio</span>
+    <span style="font-size:.62rem;color:var(--gris-suave);">ganancia / ingresos</span>
+  </div>
+
+</div>
+
+<!-- Segunda fila de stats: pedidos, ticket, unidades -->
+<div class="stats-row" style="margin-top:-.5rem;">
+  <div class="stat-card">
+    <span class="stat-num">{{ r.total_pedidos }}</span>
+    <span class="stat-label">Pedidos</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">${{ "%.0f"|format(r.ticket_promedio) }}</span>
+    <span class="stat-label">Ticket promedio</span>
+    <span style="font-size:.62rem;color:var(--gris-suave);">por pedido</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">{{ r.unidades_vendidas }}</span>
+    <span class="stat-label">Unidades vendidas</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">{{ r.productos_activos }}</span>
+    <span class="stat-label">Productos activos</span>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECCIÓN 2: ESTADO DE ENTREGAS
+     r.pedidos_por_estado → dict {estado: cantidad}
+     Muestra cuántos pedidos están en cada estado del flujo.
+     ═══════════════════════════════════════════════════════════ -->
+<div class="admin-section">
+  <h3 class="admin-section-title">Estado de Entregas</h3>
+  <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+
+    {% set estados_info = [
+      ('pendiente',  'rgba(107,107,107,0.10)', '#6b6b6b', '⏳'),
+      ('confirmado', 'rgba(45,74,62,0.10)',    '#2d4a3e', '✓'),
+      ('en_camino',  'rgba(181,101,29,0.12)',  '#b5651d', '🚚'),
+      ('entregado',  'rgba(45,120,60,0.12)',   '#2d7a3c', '✔'),
+      ('cancelado',  'rgba(180,50,50,0.10)',   '#c05050', '✕')
+    ] %}
+
+    {% for estado, bg, fg, icono in estados_info %}
+    <!-- Tarjeta por estado — r.pedidos_por_estado.get(estado, 0) = total en ese estado -->
+    <div style="background:{{ bg }};border:1px solid {{ fg }}22;border-radius:var(--r);
+                padding:1rem 1.4rem;min-width:120px;text-align:center;">
+      <div style="font-size:1.5rem;margin-bottom:.3rem;">{{ icono }}</div>
+      <div style="font-family:var(--font-display);font-size:1.8rem;color:{{ fg }};line-height:1;">
+        {{ r.pedidos_por_estado.get(estado, 0) }}
+      </div>
+      <div style="font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:{{ fg }};margin-top:.3rem;">
+        {{ estado.replace("_", " ") }}
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECCIÓN 3: INVENTARIO
+     r.productos_activos / r.stock_total / r.stock_bajo
+     r.stock_bajo: productos con stock <= r.umbral_stock_bajo
+     ═══════════════════════════════════════════════════════════ -->
+<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:1.2rem;margin-bottom:2.5rem;">
+
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+    <div class="stat-card">
+      <span class="stat-num" style="color:var(--verde-medio);">{{ r.stock_total }}</span>
+      <span class="stat-label">Unidades en stock</span>
+    </div>
+    <!-- Alerta de stock bajo — borde rojo si hay productos en alerta -->
+    <div class="stat-card"
+         style="border-left:3px solid {% if r.stock_bajo %}#c05050{% else %}var(--verde-medio){% endif %};">
+      <span class="stat-num" style="color:{% if r.stock_bajo %}#c05050{% else %}var(--verde-medio){% endif %};">
+        {{ r.stock_bajo|length }}
+      </span>
+      <span class="stat-label">{% if r.stock_bajo %}⚠ Con stock bajo{% else %}✓ Sin alertas{% endif %}</span>
+      <span style="font-size:.62rem;color:var(--gris-suave);">umbral: ≤ {{ r.umbral_stock_bajo }} unidades</span>
+    </div>
+  </div>
+
+  <!-- Tabla de productos con stock bajo
+       item.precio / item.costo permiten ver también el margen de cada uno -->
+  <div class="admin-section" style="margin:0;">
+    <h3 class="admin-section-title" style="font-size:.85rem;">
+      Productos con stock bajo
+      <span style="color:var(--gris-texto);font-size:.7rem;font-weight:400;">(≤ {{ r.umbral_stock_bajo }} uds.)</span>
+    </h3>
+    {% if r.stock_bajo %}
+    <table class="table" style="font-size:.82rem;">
+      <thead>
+        <tr><th>Perfume</th><th>Marca</th><th>Precio</th><th>Costo</th><th>Stock</th></tr>
+      </thead>
+      <tbody>
+        {% for item in r.stock_bajo %}
+        <tr>
+          <td style="font-family:var(--font-display);">{{ item.nombre }}</td>
+          <td style="color:var(--verde-medio);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;">{{ item.marca }}</td>
+          <td>${{ "%.2f"|format(item.precio) }}</td>
+          <!-- Costo de producción visible para el admin -->
+          <td style="color:var(--gris-texto);">${{ "%.2f"|format(item.costo) }}</td>
+          <td><span style="color:#c05050;font-weight:700;">{{ item.stock }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:var(--gris-texto);font-size:.8rem;padding:1rem 0;">✓ Todos los productos tienen stock suficiente.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECCIÓN 4: TOP 5 PERFUMES MÁS VENDIDOS
+     r.top_productos: nombre, marca, unidades, ingresos, costos
+     Muestra: unidades vendidas + ingresos + costos + ganancia por producto
+     ═══════════════════════════════════════════════════════════ -->
+<div class="admin-section">
+  <h3 class="admin-section-title">Top 5 — Perfumes más vendidos</h3>
+  {% if r.top_productos %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th><th>Perfume</th><th>Marca</th>
+        <th>Uds.</th><th>Ingresos</th><th>Costos</th><th>Ganancia</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in r.top_productos %}
+      <!-- p.ingresos - p.costos = ganancia por este producto -->
+      {% set ganancia = p.ingresos - p.costos %}
+      <tr>
+        <td>
+          <span class="badge-intensity"
+                style="background:{% if loop.index == 1 %}var(--cobre){% elif loop.index == 2 %}var(--verde-medio){% else %}var(--verde-bosque){% endif %};
+                       color:#fff;border:none;font-size:.65rem;">#{{ loop.index }}</span>
+        </td>
+        <td style="font-family:var(--font-display);font-size:1rem;">{{ p.nombre }}</td>
+        <td style="color:var(--verde-medio);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;">{{ p.marca }}</td>
+        <td>{{ p.unidades }} <span style="font-size:.68rem;color:var(--gris-texto);">uds.</span></td>
+        <td style="font-family:var(--font-display);color:var(--cobre);">${{ "%.2f"|format(p.ingresos) }}</td>
+        <td style="color:var(--gris-texto);">${{ "%.2f"|format(p.costos) }}</td>
+        <!-- Ganancia en verde -->
+        <td style="font-family:var(--font-display);color:var(--verde-medio);font-weight:600;">
+          ${{ "%.2f"|format(ganancia) }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--gris-texto);font-size:.8rem;">Aún no hay ventas registradas.</p>
+  {% endif %}
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECCIÓN 5: VENTAS POR MES (últimos 6 meses)
+     r.ventas_por_mes: mes (YYYY-MM), pedidos, total
+     Barras proporcionales al mes con mayor facturación.
+     ═══════════════════════════════════════════════════════════ -->
+<div class="admin-section">
+  <h3 class="admin-section-title">
+    Ventas por mes
+    <span style="color:var(--gris-texto);font-size:.7rem;font-weight:400;">(últimos 6 meses)</span>
+  </h3>
+  {% if r.ventas_por_mes %}
+  {% set max_total = r.ventas_por_mes | map(attribute='total') | max %}
+  <table class="table">
+    <thead>
+      <tr><th>Mes</th><th>Pedidos</th><th>Total facturado</th><th style="min-width:160px;">Proporción</th></tr>
+    </thead>
+    <tbody>
+      {% for mes_row in r.ventas_por_mes %}
+      {% set pct = ((mes_row.total / max_total) * 100) | round(1) if max_total > 0 else 0 %}
+      <tr>
+        <td style="font-family:var(--font-display);font-size:1rem;">{{ mes_row.mes }}</td>
+        <td style="color:var(--gris-texto);">{{ mes_row.pedidos }} pedidos</td>
+        <td style="font-family:var(--font-display);font-size:1.1rem;color:var(--cobre);">
+          ${{ "%.2f"|format(mes_row.total) }}
+          <span style="font-size:.65rem;color:var(--gris-texto);font-family:var(--font-body);">MXN</span>
+        </td>
+        <td>
+          <div style="background:rgba(45,74,62,0.08);border-radius:3px;height:10px;overflow:hidden;">
+            <div style="background:var(--cobre);height:100%;width:{{ pct }}%;border-radius:3px;"></div>
+          </div>
+          <span style="font-size:.65rem;color:var(--gris-texto);">{{ pct }}%</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--gris-texto);font-size:.8rem;">Aún no hay historial mensual.</p>
+  {% endif %}
+</div>
+
+{% endblock %}
